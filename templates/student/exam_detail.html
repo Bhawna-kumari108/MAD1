@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, post_button, header, slot_when, timeline, rubric_table %}
+{% block title %}{{ exam.name }}{% endblock %}
+{% block content %}
+{{ header(exam.name, exam.course.code ~ ' · ' ~ exam.course.name, back_url=url_for('student.exams'), back_label='Examinations') }}
+
+{% if my_booking %}
+<div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <strong>You have {{ 'completed' if my_booking.status == 'Completed' else 'booked' }} this examination.</strong>
+    {{ slot_when(my_booking.slot) }} &middot; {{ my_booking.slot.venue }} &middot; {{ my_booking.slot.examiner.name }}
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('student.booking_detail', booking_id=my_booking.id) }}">View booking</a>
+    {% if my_booking.status == 'Booked' and exam.booking_open %}
+    {{ post_button(url_for('student.booking_cancel', booking_id=my_booking.id), 'Cancel booking', 'btn-sm btn-outline-danger', confirm='Cancel your booking for this examination?') }}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Timeline</span>{{ badge(exam.status) }}</div>
+      <div class="card-body">
+        {{ timeline(exam) }}
+        <p class="small text-secondary mt-3 mb-0">
+          {% if exam.booking_open %}You can book one slot, and cancel it until {{ exam.booking_end|fmt_date }}.
+          {% elif exam.status == 'Slot Creation' %}Examiners are still adding slots. Booking has not opened yet.
+          {% elif exam.status == 'Booking Open' %}Booking is switched on, but today is outside the booking dates.
+          {% elif exam.status == 'Closed' %}Booking is closed for this examination.
+          {% else %}This examination is completed.{% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Examination slots</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>When</th><th>Examiner</th><th>Venue</th><th class="text-end">Seats left</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for slot in slots %}
+            <tr{% if my_booking and my_booking.slot_id == slot.id %} class="table-info"{% endif %}>
+              <td class="text-nowrap">{{ slot_when(slot) }}</td>
+              <td>{{ slot.examiner.name }}</td>
+              <td>{{ slot.venue }}</td>
+              <td class="text-end">{{ slot.available_seats }} of {{ slot.capacity }}</td>
+              <td>{{ badge(slot.status) }}</td>
+              <td class="text-end">
+                {% if my_booking and my_booking.slot_id == slot.id %}
+                  <span class="small fw-semibold">Your slot</span>
+                {% elif exam.booking_open and not my_booking and slot.status == 'Available' and slot.start_datetime > now %}
+                  {{ post_button(url_for('student.book', slot_id=slot.id), 'Book this slot', 'btn-sm btn-success', confirm='Book this slot? You can hold only one slot per examination.') }}
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            {{ empty(6, 'No slots have been published for this examination yet.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-4">
+      <div class="card-header">Details</div>
+      <div class="card-body">
+        <dl class="emp-facts mb-0">
+          <dt>Type</dt><dd>{{ exam.exam_type }}</dd>
+          <dt>Duration</dt><dd>{{ exam.duration_minutes }} minutes</dd>
+          <dt>Maximum marks</dt><dd>{{ exam.max_marks|fmt_num }}</dd>
+          <dt>Instructions</dt><dd class="emp-prewrap mb-0">{{ exam.instructions or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">How you will be evaluated</div>
+      {{ rubric_table(exam) }}
+    </div>
+  </div>
+</div>
+{% endblock %}

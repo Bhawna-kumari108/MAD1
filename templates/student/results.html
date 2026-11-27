@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, header, slot_when %}
+{% block title %}My results{% endblock %}
+{% block content %}
+{{ header('Results', 'Marks and feedback appear here once the administrator publishes them.') }}
+
+<div class="card mb-4">
+  <div class="card-header">Published results</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Examination</th><th>Examined on</th><th>Examiner</th><th class="text-end">Marks</th><th class="text-end">Percentage</th><th></th></tr></thead>
+      <tbody>
+        {% for booking in published %}
+        {% set exam = booking.slot.exam %}
+        <tr>
+          <td>{{ exam.name }}<div class="small text-secondary">{{ exam.course.code }} &middot; {{ exam.exam_type }}</div></td>
+          <td class="text-nowrap">{{ booking.slot.date|fmt_date }}</td>
+          <td>{{ booking.slot.examiner.name }}</td>
+          <td class="text-end fw-semibold">
+            {% if booking.evaluation.is_absent %}<span class="badge text-bg-danger">Absent</span>
+            {% else %}{{ booking.evaluation.total_marks|fmt_num }} / {{ exam.max_marks|fmt_num }}{% endif %}
+          </td>
+          <td class="text-end">{{ booking.evaluation.percentage|fmt_num }}%</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-primary" href="{{ url_for('student.result_detail', booking_id=booking.id) }}">Marks &amp; feedback</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('student.scorecard', booking_id=booking.id) }}">Download scorecard</a>
+          </td>
+        </tr>
+        {% else %}
+        {{ empty(6, 'No results have been published yet.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if awaiting %}
+<div class="card">
+  <div class="card-header">Awaiting results</div>
+  <ul class="list-group list-group-flush">
+    {% for booking in awaiting %}
+    <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+      <div>
+        {{ booking.slot.exam.name }}
+        <div class="small text-secondary">{{ slot_when(booking.slot) }}</div>
+      </div>
+      <span class="small text-secondary">{{ 'Evaluated, not yet published' if booking.status == 'Completed' else 'Evaluation pending' }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

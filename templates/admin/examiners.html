@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, post_button, header %}
+{% block title %}Examiners{% endblock %}
+{% block content %}
+{% call header('Examiners', 'Approve new registrations, add examiners and deactivate accounts.') %}
+  <a class="btn btn-primary" href="{{ url_for('admin.examiner_new') }}">Add examiner</a>
+{% endcall %}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-sm-6 col-lg-4">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Search by name, email, department or ID" aria-label="Search examiners">
+  </div>
+  <div class="col-sm-3 col-lg-2">
+    <select class="form-select" name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for option in EXAMINER_STATUSES %}<option value="{{ option }}"{{ ' selected' if status == option }}>{{ option }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    <a class="btn btn-link" href="{{ url_for('admin.examiners') }}">Clear</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>ID</th><th>Examiner</th><th>Department</th><th class="text-end">Examinations</th><th class="text-end">Slots</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for examiner in examiners %}
+        {% set status_url = url_for('admin.examiner_status', examiner_id=examiner.id) %}
+        <tr>
+          <td>{{ examiner.id }}</td>
+          <td>
+            <a class="fw-semibold" href="{{ url_for('admin.examiner_detail', examiner_id=examiner.id) }}">{{ examiner.name }}</a>
+            <div class="small text-secondary">{{ examiner.user.email }}{% if examiner.phone %} &middot; {{ examiner.phone }}{% endif %}</div>
+          </td>
+          <td>{{ examiner.department }}{% if examiner.designation %}<div class="small text-secondary">{{ examiner.designation }}</div>{% endif %}</td>
+          <td class="text-end">{{ examiner.exams|length }}</td>
+          <td class="text-end">{{ examiner.slots|length }}</td>
+          <td>{{ badge(examiner.status) }}</td>
+          <td class="text-end text-nowrap">
+            {% if examiner.status == 'Pending' %}
+              {{ post_button(status_url, 'Approve', 'btn-sm btn-success', fields={'action': 'approve', 'back': request.full_path}) }}
+              {{ post_button(status_url, 'Reject', 'btn-sm btn-outline-danger', confirm='Reject this registration?', fields={'action': 'deactivate', 'back': request.full_path}) }}
+            {% elif examiner.status == 'Approved' %}
+              {{ post_button(status_url, 'Deactivate', 'btn-sm btn-outline-danger', confirm='Deactivate ' ~ examiner.name ~ '? They will lose access to the examiner dashboard.', fields={'action': 'deactivate', 'back': request.full_path}) }}
+            {% else %}
+              {{ post_button(status_url, 'Reactivate', 'btn-sm btn-outline-success', fields={'action': 'activate', 'back': request.full_path}) }}
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        {{ empty(7, 'No examiners found.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

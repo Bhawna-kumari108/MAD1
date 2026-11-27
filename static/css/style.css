@@ -1,0 +1,292 @@
+/* Examination Management Portal - custom styles on top of Bootstrap 5. */
+
+:root {
+  --emp-navy: #1b2a4e;
+  --emp-ink: #1f2733;
+  --emp-muted: #667085;
+  --emp-page: #f4f6fa;
+  --emp-line: #e3e7ee;
+  /* chart colours (one hue for magnitude, three for categories) */
+  --emp-chart: #2a78d6;
+  --emp-chart-track: #cde2fb;
+  --emp-series-1: #2a78d6;
+  --emp-series-2: #eb6834;
+  --emp-series-3: #1baf7a;
+  --emp-grid: #e1e0d9;
+}
+
+body {
+  background: var(--emp-page);
+  color: var(--emp-ink);
+}
+
+/* ---------- navigation ---------- */
+.emp-navbar {
+  background: var(--emp-navy);
+}
+.emp-navbar .nav-link.active {
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 #fff;
+}
+.emp-logo {
+  background: #fff;
+  color: var(--emp-navy);
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  letter-spacing: 0.04em;
+}
+.emp-search {
+  width: 11rem;
+}
+.emp-navbar .navbar-nav .nav-link {
+  font-size: 0.93rem;
+  white-space: nowrap;
+}
+.emp-user {
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+.emp-role {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.75;
+}
+
+/* ---------- cards and tables ---------- */
+.card {
+  border-color: var(--emp-line);
+  border-radius: 0.75rem;
+}
+.card-header {
+  background: #fff;
+  border-bottom-color: var(--emp-line);
+  font-weight: 600;
+  border-radius: 0.75rem 0.75rem 0 0 !important;
+}
+.table > :not(caption) > * > * {
+  padding: 0.65rem 0.9rem;
+}
+.table thead th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--emp-muted);
+  font-weight: 600;
+  white-space: nowrap;
+  background: #fafbfd;
+}
+.card > .table-responsive > .table,
+.card > .table {
+  margin-bottom: 0;
+}
+.card > .table-responsive:last-child {
+  border-radius: 0 0 0.75rem 0.75rem;
+}
+
+/* ---------- small building blocks ---------- */
+.emp-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--emp-muted);
+  font-weight: 600;
+}
+.emp-stat {
+  border-left: 4px solid var(--emp-navy);
+  transition: box-shadow 0.15s ease;
+}
+.emp-stat:hover {
+  box-shadow: 0 0.25rem 0.75rem rgba(27, 42, 78, 0.12);
+}
+.emp-stat-value {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.emp-window {
+  border: 1px solid var(--emp-line);
+  border-radius: 0.6rem;
+  padding: 0.85rem 1rem;
+  background: #fff;
+  height: 100%;
+}
+.emp-window.is-open {
+  border-color: #198754;
+  background: #f1faf5;
+}
+.emp-facts dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--emp-muted);
+  font-weight: 600;
+}
+.emp-facts dd {
+  margin-bottom: 0.9rem;
+}
+.emp-history li {
+  border-left: 2px solid var(--emp-line);
+  padding: 0 0 1rem 1rem;
+  position: relative;
+}
+.emp-history li::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 0.35rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--emp-navy);
+}
+.emp-history li:last-child {
+  padding-bottom: 0;
+}
+.emp-prewrap {
+  white-space: pre-line;
+}
+
+/* ---------- charts (pure HTML / SVG, no JavaScript) ---------- */
+.emp-bar-fill:hover,
+.emp-col:hover .bar {
+  filter: brightness(0.85);
+}
+/* column chart: a CSS grid of columns over a plot area with gridlines */
+.emp-columns {
+  --cols: 14;
+  padding-left: 2rem; /* room for the y-axis numbers */
+}
+.emp-plot {
+  position: relative;
+  height: 170px;
+  margin-top: 1.25rem;
+}
+.emp-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--emp-grid);
+}
+.emp-gridline span {
+  position: absolute;
+  left: -2rem;
+  top: -0.6rem;
+  width: 1.5rem;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--emp-muted);
+  font-variant-numeric: tabular-nums;
+}
+.emp-cols,
+.emp-xlabels {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+}
+.emp-cols {
+  position: absolute;
+  inset: 0;
+}
+.emp-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+}
+.emp-col .bar {
+  position: relative;
+  width: min(24px, 62%);
+  background: var(--emp-chart);
+  border-radius: 4px 4px 0 0; /* rounded data end, square at the baseline */
+}
+.emp-col .value {
+  /* sits just above the bar without changing the bar's height */
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.emp-xlabels {
+  border-top: 1px solid #c3c2b7; /* baseline */
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--emp-muted);
+  padding-top: 0.3rem;
+}
+/* horizontal bar rows: label | bar | value */
+.emp-bars {
+  display: grid;
+  grid-template-columns: minmax(7rem, 14rem) 1fr auto;
+  gap: 0.6rem 0.9rem;
+  align-items: center;
+}
+.emp-bars .name {
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.emp-bars .num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: right;
+}
+@media (max-width: 575.98px) {
+  /* on phones the name gets its own line so the bar keeps its length */
+  .emp-bars {
+    grid-template-columns: 1fr auto;
+  }
+  .emp-bars .name {
+    grid-column: 1 / -1;
+    margin-bottom: -0.4rem;
+  }
+}
+.emp-bar-track {
+  height: 14px;
+  border-radius: 4px;
+}
+.emp-bar-track.is-meter {
+  background: var(--emp-chart-track); /* lighter step of the same hue */
+}
+.emp-bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: var(--emp-chart);
+  border-radius: 0 4px 4px 0;
+}
+.emp-bar-track.is-meter .emp-bar-fill {
+  border-radius: 4px;
+}
+/* segmented bar: parts of one whole, 2px gaps between segments */
+.emp-segments {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+.emp-segments > span {
+  border-radius: 4px;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  padding-left: 0.5rem;
+  white-space: nowrap;
+  min-width: 4px;
+}
+.emp-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 0.35rem;
+}
+.emp-s1 { background: var(--emp-series-1); }
+.emp-s2 { background: var(--emp-series-2); }
+.emp-s3 { background: var(--emp-series-3); }

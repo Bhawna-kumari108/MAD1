@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import header, slot_when, score_table %}
+{% block title %}Result &middot; {{ booking.slot.exam.name }}{% endblock %}
+{% block content %}
+{% set exam = booking.slot.exam %}
+{% set evaluation = booking.evaluation %}
+{% call header('Result: ' ~ exam.name, exam.course.code ~ ' · ' ~ exam.course.name, back_url=url_for('student.results'), back_label='Results') %}
+  <a class="btn btn-outline-primary" href="{{ url_for('student.scorecard', booking_id=booking.id) }}">Download scorecard</a>
+{% endcall %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body text-center py-4">
+        <div class="emp-label">Final marks</div>
+        {% if evaluation.is_absent %}
+        <div class="display-6 fw-semibold text-danger">Absent</div>
+        {% else %}
+        <div class="display-5 fw-semibold">{{ evaluation.total_marks|fmt_num }}<span class="fs-4 text-secondary"> / {{ exam.max_marks|fmt_num }}</span></div>
+        <div class="text-secondary">{{ evaluation.percentage|fmt_num }}%</div>
+        {% endif %}
+      </div>
+      <div class="card-body border-top">
+        <dl class="emp-facts mb-0">
+          <dt>Examined on</dt><dd>{{ slot_when(booking.slot) }}</dd>
+          <dt>Examiner</dt><dd>{{ evaluation.examiner.name }}</dd>
+          <dt>Evaluated on</dt><dd class="mb-0">{{ evaluation.evaluated_at|fmt_datetime }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header">Marks by criterion</div>
+      {{ score_table(evaluation, exam) }}
+    </div>
+    <div class="card">
+      <div class="card-header">Examiner's remarks</div>
+      <div class="card-body"><p class="emp-prewrap mb-0">{{ evaluation.remarks }}</p></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

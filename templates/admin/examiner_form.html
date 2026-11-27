@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, header %}
+{% block title %}Add examiner{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9 col-xl-7">
+    {{ header('Add examiner', 'The account is approved immediately. Share the username and password with the examiner.', back_url=url_for('admin.examiners'), back_label='Examiners') }}
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post">
+          {{ csrf() }}
+          <div class="row g-3">
+            <div class="col-md-6">{{ field('full_name', 'Full name', values.get('full_name', ''), required=true, attrs='minlength="2" maxlength="100"') }}</div>
+            <div class="col-md-6">{{ field('username', 'Username', values.get('username', ''), required=true, help='3-30 letters, digits, dot or underscore.', attrs='pattern="[A-Za-z0-9_.]{3,30}"') }}</div>
+            <div class="col-md-6">{{ field('email', 'Email', values.get('email', ''), type='email', required=true, attrs='maxlength="120"') }}</div>
+            <div class="col-md-6">{{ field('phone', 'Phone', values.get('phone', ''), type='tel', help='Optional.') }}</div>
+            <div class="col-md-6">{{ field('department', 'Department', values.get('department', ''), required=true, attrs='minlength="2" maxlength="100"') }}</div>
+            <div class="col-md-6">{{ field('designation', 'Designation', values.get('designation', ''), attrs='maxlength="100"') }}</div>
+            <div class="col-md-6">{{ field('password', 'Initial password', type='password', required=true, help='At least 6 characters.', attrs='minlength="6" autocomplete="new-password"') }}</div>
+            <div class="col-md-6">{{ field('confirm_password', 'Confirm password', type='password', required=true, attrs='minlength="6" autocomplete="new-password"') }}</div>
+          </div>
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary">Add examiner</button>
+            <a class="btn btn-link" href="{{ url_for('admin.examiners') }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

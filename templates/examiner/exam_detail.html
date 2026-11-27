@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, post_button, header, slot_when, timeline, rubric_table %}
+{% block title %}{{ exam.name }}{% endblock %}
+{% block content %}
+{% call header(exam.name, exam.course.code ~ ' · ' ~ exam.course.name, back_url=url_for('examiner.exams'), back_label='My examinations') %}
+  {% if exam.slot_creation_open %}
+  <a class="btn btn-primary" href="{{ url_for('examiner.slot_new', exam_id=exam.id) }}">Create slot</a>
+  {% endif %}
+{% endcall %}
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Timeline</span>{{ badge(exam.status) }}</div>
+      <div class="card-body">
+        {{ timeline(exam) }}
+        <p class="small text-secondary mt-3 mb-0">
+          {% if exam.slot_creation_open %}You can create slots now. Slots can be updated or removed until the administrator opens booking.
+          {% elif exam.status == 'Slot Creation' %}Slot creation is switched on, but today is outside the configured dates.
+          {% elif exam.status == 'Draft' %}The administrator has not opened slot creation yet.
+          {% elif exam.status == 'Booking Open' %}Students are booking. Slots can no longer be changed.
+          {% elif exam.status == 'Closed' %}Booking is closed. You can evaluate the students booked into your slots.
+          {% else %}This examination is completed and results are published.{% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">My slots for this examination</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>ID</th><th>When</th><th>Venue</th><th class="text-end">Booked</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            {% for slot in my_slots %}
+            <tr>
+              <td>#{{ slot.id }}</td>
+              <td class="text-nowrap">{{ slot_when(slot) }}</td>
+              <td>{{ slot.venue }}</td>
+              <td class="text-end">{{ slot.booked_count }} / {{ slot.capacity }}</td>
+              <td>{{ badge(slot.status) }}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('examiner.slot_detail', slot_id=slot.id) }}">Students</a>
+                {% if slot.is_editable %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('examiner.slot_edit', slot_id=slot.id) }}">Edit</a>
+                {{ post_button(url_for('examiner.slot_delete', slot_id=slot.id), 'Remove', 'btn-sm btn-outline-danger', confirm='Remove this slot?') }}
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            {{ empty(6, 'You have not created any slot for this examination.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-4">
+      <div class="card-header">Details</div>
+      <div class="card-body">
+        <dl class="emp-facts mb-0">
+          <dt>Type</dt><dd>{{ exam.exam_type }}</dd>
+          <dt>Duration</dt><dd>{{ exam.duration_minutes }} minutes</dd>
+          <dt>Maximum marks</dt><dd>{{ exam.max_marks|fmt_num }}</dd>
+          <dt>Instructions</dt><dd class="emp-prewrap mb-0">{{ exam.instructions or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Evaluation rubric</span>
+        {% if not exam.rubric_ready %}<span class="badge text-bg-warning">Incomplete</span>{% endif %}
+      </div>
+      {{ rubric_table(exam) }}
+    </div>
+  </div>
+</div>
+{% endblock %}

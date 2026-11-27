@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Account status{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 text-center">
+        {% if profile.status == 'Pending' %}
+        <span class="badge text-bg-warning mb-3">Pending approval</span>
+        <h1 class="h4">Your registration is waiting for the administrator</h1>
+        <p class="text-secondary mb-0">
+          Thank you for registering, {{ current_user.full_name }}. The examiner dashboard opens as soon as
+          the administrator approves your account. Log in again later to check.
+        </p>
+        {% else %}
+        <span class="badge text-bg-danger mb-3">Deactivated</span>
+        <h1 class="h4">Your examiner account is deactivated</h1>
+        <p class="text-secondary mb-0">Please contact the administrator if you think this is a mistake.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

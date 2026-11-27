@@ -1,0 +1,74 @@
+<!doctype html>
+{# Stand-alone scorecard. It is downloaded as a file, so the styles are inline
+   and it does not depend on the portal's CSS. Open it and print to get a PDF. #}
+{% set exam = booking.slot.exam %}
+{% set evaluation = booking.evaluation %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scorecard - {{ exam.name }} - {{ booking.student.roll_number }}</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #1f2733; margin: 0; background: #f4f6fa; }
+    .sheet { max-width: 760px; margin: 32px auto; background: #fff; border: 1px solid #e3e7ee; border-radius: 12px; padding: 40px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .muted { color: #667085; }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #667085; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin: 28px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e3e7ee; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #667085; }
+    .num { text-align: right; }
+    tfoot td { font-weight: 700; border-bottom: none; border-top: 2px solid #1b2a4e; }
+    .total { font-size: 34px; font-weight: 700; }
+    .remarks { background: #f4f6fa; border-radius: 8px; padding: 14px 16px; white-space: pre-line; }
+    .footer { margin-top: 32px; font-size: 12px; }
+    @media print { body { background: #fff; } .sheet { border: none; margin: 0; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="label">Examination Management Portal</div>
+    <h1>Examination scorecard</h1>
+    <div class="muted">{{ exam.name }} &middot; {{ exam.course.code }} {{ exam.course.name }}</div>
+
+    <div class="grid">
+      <div><div class="label">Student</div>{{ booking.student.name }}</div>
+      <div><div class="label">Roll number</div>{{ booking.student.roll_number }}</div>
+      <div><div class="label">Department</div>{{ booking.student.department }}</div>
+      <div><div class="label">Examination type</div>{{ exam.exam_type }}</div>
+      <div><div class="label">Examined on</div>{{ booking.slot.date|fmt_date }}, {{ booking.slot.start_time|fmt_time }}</div>
+      <div><div class="label">Examiner</div>{{ evaluation.examiner.name }}</div>
+    </div>
+
+    <div class="label">Final marks</div>
+    {% if evaluation.is_absent %}
+    <div class="total">Absent</div>
+    {% else %}
+    <div class="total">{{ evaluation.total_marks|fmt_num }} <span class="muted" style="font-size: 20px;">/ {{ exam.max_marks|fmt_num }} &nbsp;({{ evaluation.percentage|fmt_num }}%)</span></div>
+    {% endif %}
+
+    <table>
+      <thead><tr><th>Criterion</th><th class="num">Marks</th><th class="num">Out of</th><th class="num">Weightage</th></tr></thead>
+      <tbody>
+        {% for score in evaluation.scores %}
+        <tr>
+          <td>{{ score.rubric.criterion_name }}</td>
+          <td class="num">{{ score.marks|fmt_num }}</td>
+          <td class="num">{{ score.rubric.max_marks|fmt_num }}</td>
+          <td class="num">{{ score.rubric.weightage|fmt_num }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td>Final marks (weighted)</td><td class="num">{{ evaluation.total_marks|fmt_num }}</td><td class="num">{{ exam.max_marks|fmt_num }}</td><td class="num">{{ evaluation.percentage|fmt_num }}%</td></tr>
+      </tfoot>
+    </table>
+
+    <p class="label" style="margin-top: 28px;">Examiner's remarks</p>
+    <div class="remarks">{{ evaluation.remarks }}</div>
+
+    <p class="footer muted">Booking #{{ booking.id }} &middot; generated on {{ generated_at|fmt_datetime }}. This is a computer-generated scorecard.</p>
+  </div>
+</body>
+</html>

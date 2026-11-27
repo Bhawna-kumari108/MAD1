@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, header, window_note %}
+{% block title %}My examinations{% endblock %}
+{% block content %}
+{{ header('My examinations', 'Examinations the administrator has assigned to you.') }}
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Examination</th><th>Type</th><th>Slot creation period</th><th>Booking period</th><th class="text-end">My slots</th><th class="text-end">Students</th><th>Stage</th><th></th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        {% set exam = row.exam %}
+        <tr>
+          <td>
+            <a class="fw-semibold" href="{{ url_for('examiner.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a>
+            <div class="small text-secondary">{{ exam.course.code }} &middot; {{ exam.course.name }}</div>
+          </td>
+          <td>{{ exam.exam_type }}<div class="small text-secondary">{{ exam.duration_minutes }} min &middot; {{ exam.max_marks|fmt_num }} marks</div></td>
+          <td class="small">
+            {{ exam.slot_creation_start|fmt_date }} &ndash; {{ exam.slot_creation_end|fmt_date }}
+            <div>{{ window_note(exam.slot_creation_state(), exam.slot_creation_start, exam.slot_creation_end) }}</div>
+          </td>
+          <td class="small">{{ exam.booking_start|fmt_date }} &ndash; {{ exam.booking_end|fmt_date }}</td>
+          <td class="text-end">{{ row.slots }}</td>
+          <td class="text-end">{{ row.students }}</td>
+          <td>{{ badge(exam.status) }}</td>
+          <td class="text-end text-nowrap">
+            {% if exam.slot_creation_open %}
+            <a class="btn btn-sm btn-primary" href="{{ url_for('examiner.slot_new', exam_id=exam.id) }}">Create slot</a>
+            {% endif %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('examiner.exam_detail', exam_id=exam.id) }}">Open</a>
+          </td>
+        </tr>
+        {% else %}
+        {{ empty(8, 'You are not assigned to any examination yet.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, post_button, header, slot_when %}
+{% block title %}Slot #{{ slot.id }}{% endblock %}
+{% block content %}
+{% set exam = slot.exam %}
+{% call header('Slot #' ~ slot.id, exam.name, back_url=url_for('examiner.slots'), back_label='My slots') %}
+  {% if slot.is_editable %}
+  <a class="btn btn-outline-primary" href="{{ url_for('examiner.slot_edit', slot_id=slot.id) }}">Edit slot</a>
+  {{ post_button(url_for('examiner.slot_delete', slot_id=slot.id), 'Remove slot', 'btn-outline-danger', confirm='Remove this slot?') }}
+  {% endif %}
+{% endcall %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Slot</span>{{ badge(slot.status) }}</div>
+      <div class="card-body">
+        <dl class="emp-facts mb-0">
+          <dt>Examination</dt><dd><a href="{{ url_for('examiner.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a> {{ badge(exam.status) }}</dd>
+          <dt>When</dt><dd>{{ slot_when(slot) }}</dd>
+          <dt>Venue</dt><dd>{{ slot.venue }}</dd>
+          <dt>Capacity</dt><dd class="mb-0">{{ slot.booked_count }} booked of {{ slot.capacity }} &middot; {{ slot.available_seats }} seat(s) left</dd>
+        </dl>
+      </div>
+    </div>
+    {% if not exam.evaluation_open %}
+    <p class="small text-secondary mt-3">Evaluation opens after the administrator closes booking for this examination.</p>
+    {% elif not exam.rubric_ready %}
+    <div class="alert alert-warning mt-3 small">The rubric of this examination is incomplete, so evaluation is not possible yet. Please contact the administrator.</div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">Students booked in this slot</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Booking</th><th>Student</th><th>Contact</th><th>Status</th><th class="text-end">Marks</th><th></th></tr></thead>
+          <tbody>
+            {% for booking in slot.bookings %}
+            <tr>
+              <td>#{{ booking.id }}</td>
+              <td>{{ booking.student.name }}<div class="small text-secondary">{{ booking.student.roll_number }} &middot; {{ booking.student.department }}</div></td>
+              <td class="small">{{ booking.student.user.email }}{% if booking.student.phone %}<br>{{ booking.student.phone }}{% endif %}</td>
+              <td>{{ badge(booking.status) }}</td>
+              <td class="text-end">
+                {% if booking.evaluation %}
+                  {% if booking.evaluation.is_absent %}<span class="badge text-bg-danger">Absent</span>{% else %}{{ booking.evaluation.total_marks|fmt_num }} / {{ exam.max_marks|fmt_num }}{% endif %}
+                {% else %}—{% endif %}
+              </td>
+              <td class="text-end">
+                {% if booking.status != 'Cancelled' and exam.evaluation_open and exam.rubric_ready %}
+                  {% if not booking.evaluation %}
+                  <a class="btn btn-sm btn-primary" href="{{ url_for('examiner.evaluate', booking_id=booking.id) }}">Evaluate</a>
+                  {% elif exam.results_published %}
+                  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('examiner.evaluate', booking_id=booking.id) }}">View</a>
+                  {% else %}
+                  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('examiner.evaluate', booking_id=booking.id) }}">Edit marks</a>
+                  {% endif %}
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            {{ empty(6, 'No student has booked this slot yet.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

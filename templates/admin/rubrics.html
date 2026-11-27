@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, empty, post_button, header %}
+{% block title %}Rubric &middot; {{ exam.name }}{% endblock %}
+{% block content %}
+{{ header('Evaluation rubric', exam.name ~ ' · maximum marks ' ~ exam.max_marks|fmt_num, back_url=url_for('admin.exam_detail', exam_id=exam.id), back_label='Examination') }}
+
+{% set locked = exam.evaluated_count > 0 %}
+{% if locked %}
+<div class="alert alert-info">The rubric is locked because students have already been evaluated with it.</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Criteria</span>
+        {% if exam.rubric_ready %}
+          <span class="badge text-bg-success">Weightage 100% &middot; ready</span>
+        {% else %}
+          <span class="badge text-bg-warning">Weightage {{ exam.rubric_weight_total|fmt_num }}% of 100%</span>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>ID</th><th>Criterion</th><th class="text-end">Scored out of</th><th class="text-end">Weightage</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            {% for item in exam.rubrics %}
+            <tr{% if rubric and rubric.id == item.id %} class="table-active"{% endif %}>
+              <td>{{ item.id }}</td>
+              <td>{{ item.criterion_name }}{% if item.description %}<div class="small text-secondary">{{ item.description }}</div>{% endif %}</td>
+              <td class="text-end">{{ item.max_marks|fmt_num }}</td>
+              <td class="text-end">{{ item.weightage|fmt_num }}%</td>
+              <td class="text-end text-nowrap">
+                {% if not locked %}
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.rubric_edit', rubric_id=item.id) }}">Edit</a>
+                {{ post_button(url_for('admin.rubric_delete', rubric_id=item.id), 'Remove', 'btn-sm btn-outline-danger', confirm='Remove this criterion?') }}
+                {% else %}<span class="small text-secondary">Locked</span>{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            {{ empty(5, 'No criteria yet. Add the first one using the form.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body border-top small text-secondary">
+        Final marks = sum of (marks &divide; scored out of &times; weightage) &times; maximum marks.
+        Example: 8 out of 10 on a 40% criterion of a {{ exam.max_marks|fmt_num }}-mark examination adds
+        {{ (0.8 * 0.4 * exam.max_marks)|fmt_num }} marks.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card">
+      <div class="card-header">{{ 'Edit criterion' if rubric else 'Add a criterion' }}</div>
+      <div class="card-body">
+        {% if locked %}
+        <p class="text-secondary mb-0">No changes can be made.</p>
+        {% else %}
+        <form method="post" action="{{ url_for('admin.rubric_edit', rubric_id=rubric.id) if rubric else url_for('admin.rubrics', exam_id=exam.id) }}">
+          {{ csrf() }}
+          <div class="row g-3">
+            <div class="col-12">{{ field('criterion_name', 'Criterion name', values.get('criterion_name', ''), required=true, attrs='minlength="2" maxlength="120"', placeholder='e.g. Problem understanding') }}</div>
+            <div class="col-sm-6">{{ field('max_marks', 'Scored out of', values.get('max_marks', ''), type='number', required=true, attrs='min="0.5" max="1000" step="0.5"') }}</div>
+            <div class="col-sm-6">{{ field('weightage', 'Weightage (%)', values.get('weightage', ''), type='number', required=true, attrs='min="1" max="100" step="0.5"', help='All criteria together must total 100%.') }}</div>
+            <div class="col-12">
+              <label for="description" class="form-label">Description</label>
+              <textarea class="form-control" id="description" name="description" rows="2" maxlength="500">{{ values.get('description', '') }}</textarea>
+            </div>
+          </div>
+          <div class="mt-3">
+            <button type="submit" class="btn btn-primary">{{ 'Save criterion' if rubric else 'Add criterion' }}</button>
+            {% if rubric %}<a class="btn btn-link" href="{{ url_for('admin.rubrics', exam_id=exam.id) }}">Cancel</a>{% endif %}
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

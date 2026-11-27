@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, stat, empty, post_button, header, slot_when %}
+{% block title %}Student dashboard{% endblock %}
+{% block content %}
+{% call header('Welcome, ' ~ current_user.full_name, student.roll_number ~ ' · ' ~ student.department) %}
+  <a class="btn btn-primary" href="{{ url_for('student.exams') }}">Browse examinations</a>
+{% endcall %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl">{{ stat('Available examinations', available_exams|length, url_for('student.exams', status='Booking Open'), 'open for booking') }}</div>
+  <div class="col-6 col-md-4 col-xl">{{ stat('Available slots', available_slots|length, url_for('student.exams', status='Booking Open'), 'with free seats') }}</div>
+  <div class="col-6 col-md-4 col-xl">{{ stat('Upcoming examinations', upcoming|length, url_for('student.schedule'), 'on my schedule') }}</div>
+  <div class="col-6 col-md-4 col-xl">{{ stat('Booked slots', booked|length, url_for('student.bookings', status='Booked'), 'active bookings') }}</div>
+  <div class="col-6 col-md-4 col-xl">{{ stat('Published results', results|length, url_for('student.results'), 'marks and feedback') }}</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card mb-4">
+      <div class="card-header">Examinations open for booking</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Examination</th><th>Type</th><th>Book by</th><th class="text-end">Seats left</th><th></th></tr></thead>
+          <tbody>
+            {% for exam in available_exams %}
+            <tr>
+              <td>
+                <a class="fw-semibold" href="{{ url_for('student.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a>
+                <div class="small text-secondary">{{ exam.course.code }} &middot; {{ exam.course.name }}</div>
+              </td>
+              <td>{{ exam.exam_type }}</td>
+              <td class="text-nowrap">{{ exam.booking_end|fmt_date }}</td>
+              <td class="text-end">{{ exam.seats_left }}</td>
+              <td class="text-end"><a class="btn btn-sm btn-primary" href="{{ url_for('student.exam_detail', exam_id=exam.id) }}">View slots</a></td>
+            </tr>
+            {% else %}
+            {{ empty(5, 'No examination is open for booking right now.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Available examination slots</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Examination</th><th>When</th><th>Examiner</th><th class="text-end">Seats left</th><th></th></tr></thead>
+          <tbody>
+            {% for slot in available_slots[:8] %}
+            <tr>
+              <td>{{ slot.exam.name }}</td>
+              <td class="text-nowrap">{{ slot_when(slot) }}</td>
+              <td>{{ slot.examiner.name }}</td>
+              <td class="text-end">{{ slot.available_seats }} of {{ slot.capacity }}</td>
+              <td class="text-end">{{ post_button(url_for('student.book', slot_id=slot.id), 'Book', 'btn-sm btn-success', confirm='Book this slot for ' ~ slot.exam.name ~ '?') }}</td>
+            </tr>
+            {% else %}
+            {{ empty(5, 'No free slots at the moment.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if available_slots|length > 8 %}
+      <div class="card-body border-top small"><a href="{{ url_for('student.exams', status='Booking Open') }}">See all {{ available_slots|length }} available slots</a></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>My upcoming examinations</span>
+        <a class="small" href="{{ url_for('student.schedule') }}">Full schedule</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for booking in upcoming[:5] %}
+        <li class="list-group-item">
+          <a class="fw-semibold" href="{{ url_for('student.booking_detail', booking_id=booking.id) }}">{{ booking.slot.exam.name }}</a>
+          <div class="small">{{ slot_when(booking.slot) }}</div>
+          <div class="small text-secondary">{{ booking.slot.venue }} &middot; {{ booking.slot.examiner.name }}</div>
+        </li>
+        {% else %}
+        <li class="list-group-item text-secondary">You have no upcoming examination. Book a slot to get started.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Published results</span>
+        <a class="small" href="{{ url_for('student.results') }}">All results</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for booking in results[:5] %}
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <a href="{{ url_for('student.result_detail', booking_id=booking.id) }}">{{ booking.slot.exam.name }}</a>
+            <div class="small text-secondary">{{ booking.slot.exam.course.code }}</div>
+          </div>
+          <span class="fw-semibold text-nowrap">
+            {% if booking.evaluation.is_absent %}Absent{% else %}{{ booking.evaluation.total_marks|fmt_num }} / {{ booking.slot.exam.max_marks|fmt_num }}{% endif %}
+          </span>
+        </li>
+        {% else %}
+        <li class="list-group-item text-secondary">No results have been published yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

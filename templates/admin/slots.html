@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, header, slot_when %}
+{% block title %}Examination slots{% endblock %}
+{% block content %}
+{{ header('Examination slots', 'Every slot created by examiners, across all examinations.') }}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4 col-xl-3">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Search by examination, examiner, venue or ID" aria-label="Search slots">
+  </div>
+  <div class="col-sm-6 col-md-3 col-xl-2">
+    <select class="form-select" name="exam_id" aria-label="Examination">
+      <option value="">Any examination</option>
+      {% for exam in exams %}<option value="{{ exam.id }}"{{ ' selected' if exam_id == exam.id }}>{{ exam.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-6 col-md-3 col-xl-2">
+    <select class="form-select" name="examiner_id" aria-label="Examiner">
+      <option value="">Any examiner</option>
+      {% for examiner in examiners %}<option value="{{ examiner.id }}"{{ ' selected' if examiner_id == examiner.id }}>{{ examiner.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-6 col-md-2">
+    <select class="form-select" name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for option in SLOT_STATUSES %}<option value="{{ option }}"{{ ' selected' if status == option }}>{{ option }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-6 col-md-3 col-xl-2">
+    <input type="date" class="form-control" name="date" value="{{ on_date }}" aria-label="Date">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    <a class="btn btn-link" href="{{ url_for('admin.slots') }}">Clear</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>ID</th><th>Examination</th><th>Examiner</th><th>When</th><th>Venue</th><th class="text-end">Booked</th><th class="text-end">Seats left</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for slot in slots %}
+        <tr>
+          <td>#{{ slot.id }}</td>
+          <td><a href="{{ url_for('admin.exam_detail', exam_id=slot.exam_id) }}">{{ slot.exam.name }}</a><div class="small text-secondary">{{ slot.exam.course.code }}</div></td>
+          <td>{{ slot.examiner.name }}</td>
+          <td class="text-nowrap">{{ slot_when(slot) }}</td>
+          <td>{{ slot.venue or '—' }}</td>
+          <td class="text-end">{{ slot.booked_count }} / {{ slot.capacity }}</td>
+          <td class="text-end">{{ slot.available_seats }}</td>
+          <td>{{ badge(slot.status) }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.slot_detail', slot_id=slot.id) }}">View</a></td>
+        </tr>
+        {% else %}
+        {{ empty(9, 'No slots found.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, stat, empty, header, slot_when, window_note %}
+{% block title %}Examiner dashboard{% endblock %}
+{% block content %}
+{{ header('Welcome, ' ~ current_user.full_name, examiner.department ~ (' · ' ~ examiner.designation if examiner.designation else '')) }}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">{{ stat('Assigned examinations', exams|length, url_for('examiner.exams')) }}</div>
+  <div class="col-6 col-lg-3">{{ stat('Slots created', slot_count, url_for('examiner.slots')) }}</div>
+  <div class="col-6 col-lg-3">{{ stat('Students booked', students_booked, url_for('examiner.slots')) }}</div>
+  <div class="col-6 col-lg-3">{{ stat('Pending evaluations', to_evaluate|length, url_for('examiner.evaluations')) }}</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header">Assigned examinations</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Examination</th><th>Stage</th><th>Slot creation</th><th></th></tr></thead>
+          <tbody>
+            {% for exam in exams %}
+            <tr>
+              <td>
+                <a class="fw-semibold" href="{{ url_for('examiner.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a>
+                <div class="small text-secondary">{{ exam.course.code }} &middot; {{ exam.exam_type }} &middot; {{ exam.duration_minutes }} min</div>
+              </td>
+              <td>{{ badge(exam.status) }}</td>
+              <td class="small">
+                {{ exam.slot_creation_start|fmt_date }} &ndash; {{ exam.slot_creation_end|fmt_date }}
+                <div>{{ window_note(exam.slot_creation_state(), exam.slot_creation_start, exam.slot_creation_end) }}</div>
+              </td>
+              <td class="text-end">
+                {% if exam.slot_creation_open %}
+                <a class="btn btn-sm btn-primary" href="{{ url_for('examiner.slot_new', exam_id=exam.id) }}">Create slot</a>
+                {% else %}
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('examiner.exam_detail', exam_id=exam.id) }}">Open</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            {{ empty(4, 'The administrator has not assigned you to any examination yet.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Pending evaluations</span>
+        <a class="small" href="{{ url_for('examiner.evaluations') }}">View all</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for booking in to_evaluate[:5] %}
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-semibold">{{ booking.student.name }} <span class="small fw-normal text-secondary">{{ booking.student.roll_number }}</span></div>
+            <div class="small text-secondary">{{ booking.slot.exam.name }} &middot; {{ booking.slot.date|fmt_date }}</div>
+          </div>
+          <a class="btn btn-sm btn-primary" href="{{ url_for('examiner.evaluate', booking_id=booking.id) }}">Evaluate</a>
+        </li>
+        {% else %}
+        <li class="list-group-item text-secondary">Nothing to evaluate right now.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Upcoming slots</div>
+      <ul class="list-group list-group-flush">
+        {% for slot in upcoming_slots %}
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <a href="{{ url_for('examiner.slot_detail', slot_id=slot.id) }}">{{ slot_when(slot) }}</a>
+            <div class="small text-secondary">{{ slot.exam.name }} &middot; {{ slot.venue }}</div>
+          </div>
+          <span class="text-nowrap small">{{ slot.booked_count }} / {{ slot.capacity }} booked</span>
+        </li>
+        {% else %}
+        <li class="list-group-item text-secondary">No upcoming slots.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, header, slot_when %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+{{ header('Bookings', 'Every booking ever made, including cancelled and completed ones.') }}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-5 col-xl-4">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Search by student, roll number, examination or booking ID" aria-label="Search bookings">
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <select class="form-select" name="exam_id" aria-label="Examination">
+      <option value="">Any examination</option>
+      {% for exam in exams %}<option value="{{ exam.id }}"{{ ' selected' if exam_id == exam.id }}>{{ exam.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-6 col-md-2">
+    <select class="form-select" name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for option in BOOKING_STATUSES %}<option value="{{ option }}"{{ ' selected' if status == option }}>{{ option }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    <a class="btn btn-link" href="{{ url_for('admin.bookings') }}">Clear</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>ID</th><th>Student</th><th>Examination</th><th>Slot</th><th>Examiner</th><th>Booked on</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for booking in bookings %}
+        <tr>
+          <td>#{{ booking.id }}</td>
+          <td>
+            <a href="{{ url_for('admin.student_detail', student_id=booking.student_id) }}">{{ booking.student.name }}</a>
+            <div class="small text-secondary">{{ booking.student.roll_number }}</div>
+          </td>
+          <td>{{ booking.slot.exam.name }}<div class="small text-secondary">{{ booking.slot.exam.course.code }}</div></td>
+          <td class="text-nowrap">{{ slot_when(booking.slot) }}</td>
+          <td>{{ booking.slot.examiner.name }}</td>
+          <td class="text-nowrap">{{ booking.booking_date|fmt_datetime }}</td>
+          <td>{{ badge(booking.status) }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.booking_detail', booking_id=booking.id) }}">Open</a></td>
+        </tr>
+        {% else %}
+        {{ empty(8, 'No bookings found.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, header, slot_when %}
+{% block title %}Search{% endblock %}
+{% block content %}
+{{ header('Search', 'Find students, examiners, examinations, courses or bookings by name or ID.') }}
+
+<form class="row g-2 mb-4" method="get">
+  <div class="col-md-8 col-lg-6">
+    <input type="search" class="form-control form-control-lg" name="q" value="{{ q }}" placeholder="Type a name, roll number, email or an ID" aria-label="Search" required autofocus>
+  </div>
+  <div class="col-auto"><button class="btn btn-primary btn-lg" type="submit">Search</button></div>
+</form>
+
+{% if q %}
+<p class="text-secondary">{{ total }} result(s) for &ldquo;{{ q }}&rdquo;</p>
+
+{% if results.students %}
+<div class="card mb-4">
+  <div class="card-header">Students <span class="badge text-bg-secondary">{{ results.students|length }}</span></div>
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr><th>ID</th><th>Roll number</th><th>Name</th><th>Email</th><th>Department</th></tr></thead>
+    <tbody>
+      {% for student in results.students %}
+      <tr>
+        <td>{{ student.id }}</td><td>{{ student.roll_number }}</td>
+        <td><a href="{{ url_for('admin.student_detail', student_id=student.id) }}">{{ student.name }}</a></td>
+        <td>{{ student.user.email }}</td><td>{{ student.department }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{% if results.examiners %}
+<div class="card mb-4">
+  <div class="card-header">Examiners <span class="badge text-bg-secondary">{{ results.examiners|length }}</span></div>
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for examiner in results.examiners %}
+      <tr>
+        <td>{{ examiner.id }}</td>
+        <td><a href="{{ url_for('admin.examiner_detail', examiner_id=examiner.id) }}">{{ examiner.name }}</a></td>
+        <td>{{ examiner.user.email }}</td><td>{{ examiner.department }}</td><td>{{ badge(examiner.status) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{% if results.exams %}
+<div class="card mb-4">
+  <div class="card-header">Examinations <span class="badge text-bg-secondary">{{ results.exams|length }}</span></div>
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr><th>ID</th><th>Examination</th><th>Course</th><th>Type</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for exam in results.exams %}
+      <tr>
+        <td>{{ exam.id }}</td>
+        <td><a href="{{ url_for('admin.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a></td>
+        <td>{{ exam.course.code }} &middot; {{ exam.course.name }}</td><td>{{ exam.exam_type }}</td><td>{{ badge(exam.status) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{% if results.courses %}
+<div class="card mb-4">
+  <div class="card-header">Courses <span class="badge text-bg-secondary">{{ results.courses|length }}</span></div>
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for course in results.courses %}
+      <tr>
+        <td>{{ course.id }}</td><td>{{ course.code }}</td>
+        <td><a href="{{ url_for('admin.course_edit', course_id=course.id) }}">{{ course.name }}</a></td>
+        <td>{{ badge(course.status) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{% if results.bookings %}
+<div class="card mb-4">
+  <div class="card-header">Bookings <span class="badge text-bg-secondary">{{ results.bookings|length }}</span></div>
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr><th>ID</th><th>Student</th><th>Examination</th><th>Slot</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for booking in results.bookings %}
+      <tr>
+        <td><a href="{{ url_for('admin.booking_detail', booking_id=booking.id) }}">#{{ booking.id }}</a></td>
+        <td>{{ booking.student.name }} <span class="small text-secondary">{{ booking.student.roll_number }}</span></td>
+        <td>{{ booking.slot.exam.name }}</td>
+        <td class="text-nowrap">{{ slot_when(booking.slot) }}</td>
+        <td>{{ badge(booking.status) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{% if not total %}
+<div class="card"><div class="card-body text-center text-secondary py-5">Nothing matched. Try a different name, roll number or ID.</div></div>
+{% endif %}
+{% endif %}
+{% endblock %}

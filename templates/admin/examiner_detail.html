@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, post_button, header, slot_when %}
+{% block title %}{{ examiner.name }}{% endblock %}
+{% block content %}
+{% set status_url = url_for('admin.examiner_status', examiner_id=examiner.id) %}
+{% call header(examiner.name, 'Examiner ID ' ~ examiner.id, back_url=url_for('admin.examiners'), back_label='Examiners') %}
+  {% if examiner.status == 'Pending' %}
+    {{ post_button(status_url, 'Approve', 'btn-success', fields={'action': 'approve', 'back': request.path}) }}
+    {{ post_button(status_url, 'Reject', 'btn-outline-danger', confirm='Reject this registration?', fields={'action': 'deactivate', 'back': request.path}) }}
+  {% elif examiner.status == 'Approved' %}
+    {{ post_button(status_url, 'Deactivate', 'btn-outline-danger', confirm='Deactivate this examiner?', fields={'action': 'deactivate', 'back': request.path}) }}
+  {% else %}
+    {{ post_button(status_url, 'Reactivate', 'btn-outline-success', fields={'action': 'activate', 'back': request.path}) }}
+  {% endif %}
+{% endcall %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Profile</span>{{ badge(examiner.status) }}</div>
+      <div class="card-body">
+        <dl class="emp-facts mb-0">
+          <dt>Username</dt><dd>{{ examiner.user.username }}</dd>
+          <dt>Email</dt><dd>{{ examiner.user.email }}</dd>
+          <dt>Phone</dt><dd>{{ examiner.phone or '—' }}</dd>
+          <dt>Department</dt><dd>{{ examiner.department }}</dd>
+          <dt>Designation</dt><dd>{{ examiner.designation or '—' }}</dd>
+          <dt>Registered</dt><dd>{{ examiner.created_at|fmt_datetime }}</dd>
+          <dt>Workload</dt><dd class="mb-0">{{ examiner.exams|length }} examination(s) &middot; {{ examiner.slots|length }} slot(s) &middot; {{ students_booked }} student(s)</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header">Assigned examinations</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Examination</th><th>Type</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for exam in examiner.exams %}
+            <tr>
+              <td><a href="{{ url_for('admin.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a><div class="small text-secondary">{{ exam.course.code }}</div></td>
+              <td>{{ exam.exam_type }}</td>
+              <td>{{ badge(exam.status) }}</td>
+            </tr>
+            {% else %}
+            {{ empty(3, 'Not assigned to any examination. Assign examiners from an examination page.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Slots</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>ID</th><th>Examination</th><th>When</th><th class="text-end">Booked</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for slot in examiner.slots %}
+            <tr>
+              <td><a href="{{ url_for('admin.slot_detail', slot_id=slot.id) }}">#{{ slot.id }}</a></td>
+              <td>{{ slot.exam.name }}</td>
+              <td class="text-nowrap">{{ slot_when(slot) }}</td>
+              <td class="text-end">{{ slot.booked_count }} / {{ slot.capacity }}</td>
+              <td>{{ badge(slot.status) }}</td>
+            </tr>
+            {% else %}
+            {{ empty(5, 'No slots created yet.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

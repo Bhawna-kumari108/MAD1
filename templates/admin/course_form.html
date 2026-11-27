@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, header %}
+{% block title %}{{ 'Edit course' if course else 'New course' }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-6">
+    {{ header('Edit course' if course else 'New course', back_url=url_for('admin.courses'), back_label='Courses') }}
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post">
+          {{ csrf() }}
+          <div class="row g-3">
+            <div class="col-md-4">{{ field('code', 'Course code', values.get('code', ''), required=true, attrs='minlength="2" maxlength="20"', placeholder='e.g. CS2001') }}</div>
+            <div class="col-md-8">{{ field('name', 'Course name', values.get('name', ''), required=true, attrs='minlength="2" maxlength="120"') }}</div>
+            <div class="col-12">
+              <label for="description" class="form-label">Description</label>
+              <textarea class="form-control" id="description" name="description" rows="3" maxlength="1000">{{ values.get('description', '') }}</textarea>
+            </div>
+            <div class="col-md-4">{{ field('credits', 'Credits', values.get('credits', ''), type='number', attrs='min="0" max="30" step="1"', help='Optional.') }}</div>
+            <div class="col-md-4">
+              <label for="status" class="form-label">Status<span class="text-danger"> *</span></label>
+              <select class="form-select" id="status" name="status" required>
+                {% for option in COURSE_STATUSES %}
+                <option value="{{ option }}"{{ ' selected' if values.get('status', 'Active') == option }}>{{ option }}</option>
+                {% endfor %}
+              </select>
+              <div class="form-text">Students see only examinations of active courses.</div>
+            </div>
+          </div>
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary">{{ 'Save changes' if course else 'Create course' }}</button>
+            <a class="btn btn-link" href="{{ url_for('admin.courses') }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, header %}
+{% block title %}Students{% endblock %}
+{% block content %}
+{{ header('Students', 'All registered students and their booking activity.') }}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-sm-8 col-lg-5">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Search by name, roll number, email, department or ID" aria-label="Search students">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    <a class="btn btn-link" href="{{ url_for('admin.students') }}">Clear</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>ID</th><th>Roll number</th><th>Student</th><th>Department</th><th class="text-end">Bookings</th><th>Account</th><th></th></tr></thead>
+      <tbody>
+        {% for student in students %}
+        <tr>
+          <td>{{ student.id }}</td>
+          <td class="fw-semibold">{{ student.roll_number }}</td>
+          <td>
+            <a href="{{ url_for('admin.student_detail', student_id=student.id) }}">{{ student.name }}</a>
+            <div class="small text-secondary">{{ student.user.email }}</div>
+          </td>
+          <td>{{ student.department }}</td>
+          <td class="text-end">{{ student.bookings|length }}</td>
+          <td>
+            {% if student.user.active %}<span class="badge rounded-pill text-bg-success">Active</span>
+            {% else %}<span class="badge rounded-pill text-bg-danger">Deactivated</span>{% endif %}
+          </td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.student_detail', student_id=student.id) }}">View</a></td>
+        </tr>
+        {% else %}
+        {{ empty(7, 'No students found.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

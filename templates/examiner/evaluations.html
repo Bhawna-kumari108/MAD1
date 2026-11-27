@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, header, slot_when %}
+{% block title %}Evaluations{% endblock %}
+{% block content %}
+{{ header('Evaluations', 'Students booked into your slots. Evaluation opens once booking is closed.') }}
+
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Pending</span><span class="badge text-bg-warning">{{ to_evaluate|length }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Booking</th><th>Student</th><th>Examination</th><th>Slot</th><th></th></tr></thead>
+      <tbody>
+        {% for booking in to_evaluate %}
+        <tr>
+          <td>#{{ booking.id }}</td>
+          <td>{{ booking.student.name }}<div class="small text-secondary">{{ booking.student.roll_number }}</div></td>
+          <td>{{ booking.slot.exam.name }}{% if not booking.slot.exam.rubric_ready %} <span class="badge text-bg-warning">Rubric incomplete</span>{% endif %}</td>
+          <td class="text-nowrap"><a href="{{ url_for('examiner.slot_detail', slot_id=booking.slot_id) }}">{{ slot_when(booking.slot) }}</a></td>
+          <td class="text-end"><a class="btn btn-sm btn-primary" href="{{ url_for('examiner.evaluate', booking_id=booking.id) }}">Evaluate</a></td>
+        </tr>
+        {% else %}
+        {{ empty(5, 'Nothing is waiting for evaluation.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Evaluated</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Booking</th><th>Student</th><th>Examination</th><th class="text-end">Marks</th><th>Evaluated on</th><th>Results</th><th></th></tr></thead>
+      <tbody>
+        {% for booking in done %}
+        {% set exam = booking.slot.exam %}
+        <tr>
+          <td>#{{ booking.id }}</td>
+          <td>{{ booking.student.name }}<div class="small text-secondary">{{ booking.student.roll_number }}</div></td>
+          <td>{{ exam.name }}</td>
+          <td class="text-end">
+            {% if booking.evaluation.is_absent %}<span class="badge text-bg-danger">Absent</span>
+            {% else %}{{ booking.evaluation.total_marks|fmt_num }} / {{ exam.max_marks|fmt_num }}{% endif %}
+          </td>
+          <td class="text-nowrap">{{ booking.evaluation.evaluated_at|fmt_datetime }}</td>
+          <td>{% if exam.results_published %}<span class="badge text-bg-primary">Published</span>{% else %}<span class="badge text-bg-secondary">Not published</span>{% endif %}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('examiner.evaluate', booking_id=booking.id) }}">{{ 'View' if exam.results_published else 'Edit marks' }}</a>
+          </td>
+        </tr>
+        {% else %}
+        {{ empty(7, 'You have not evaluated anyone yet.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, header, badge %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-6">
+    {{ header('My profile', 'Examiner ID ' ~ examiner.id) }}
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post">
+          {{ csrf() }}
+          <div class="row g-3">
+            <div class="col-md-6">{{ field('username', 'Username', current_user.username, attrs='disabled') }}</div>
+            <div class="col-md-6">{{ field('email', 'Email', current_user.email, attrs='disabled') }}</div>
+            <div class="col-md-6">{{ field('full_name', 'Full name', request.form.get('full_name', current_user.full_name), required=true, attrs='minlength="2" maxlength="100"') }}</div>
+            <div class="col-md-6">{{ field('phone', 'Phone', request.form.get('phone', examiner.phone or ''), type='tel') }}</div>
+            <div class="col-md-6">{{ field('department', 'Department', request.form.get('department', examiner.department), required=true, attrs='minlength="2" maxlength="100"') }}</div>
+            <div class="col-md-6">{{ field('designation', 'Designation', request.form.get('designation', examiner.designation or ''), attrs='maxlength="100"') }}</div>
+          </div>
+          <hr class="my-4">
+          <h2 class="h6">Change password <span class="fw-normal text-secondary">(optional)</span></h2>
+          <div class="row g-3">
+            <div class="col-md-4">{{ field('current_password', 'Current password', type='password', attrs='autocomplete="current-password"') }}</div>
+            <div class="col-md-4">{{ field('new_password', 'New password', type='password', attrs='minlength="6" autocomplete="new-password"') }}</div>
+            <div class="col-md-4">{{ field('confirm_password', 'Confirm new password', type='password', attrs='minlength="6" autocomplete="new-password"') }}</div>
+          </div>
+          <button type="submit" class="btn btn-primary mt-4">Save profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

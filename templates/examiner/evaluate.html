@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, csrf, header, slot_when, score_table %}
+{% block title %}Evaluate {{ booking.student.name }}{% endblock %}
+{% block content %}
+{% set evaluation = booking.evaluation %}
+<div class="row justify-content-center">
+  <div class="col-xl-9">
+    {{ header('Evaluate ' ~ booking.student.name, exam.name ~ ' · booking #' ~ booking.id, back_url=url_for('examiner.slot_detail', slot_id=slot.id), back_label='Slot #' ~ slot.id) }}
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header">Student</div>
+          <div class="card-body">
+            <dl class="emp-facts mb-0">
+              <dt>Name</dt><dd>{{ booking.student.name }}</dd>
+              <dt>Roll number</dt><dd>{{ booking.student.roll_number }}</dd>
+              <dt>Department</dt><dd>{{ booking.student.department }}</dd>
+              <dt>Slot</dt><dd>{{ slot_when(slot) }}</dd>
+              <dt>Maximum marks</dt><dd class="mb-0">{{ exam.max_marks|fmt_num }}</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        {% if locked %}
+        {# results are published: show the evaluation read-only #}
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center"><span>Submitted evaluation</span><span class="badge text-bg-primary">Published</span></div>
+          {% if evaluation.is_absent %}<div class="card-body pb-0"><span class="badge text-bg-danger">Marked absent</span></div>{% endif %}
+          {{ score_table(evaluation, exam) }}
+          <div class="card-body border-top">
+            <div class="emp-label">Remarks</div>
+            <p class="emp-prewrap mb-0">{{ evaluation.remarks }}</p>
+          </div>
+        </div>
+        {% else %}
+        <div class="card">
+          <div class="card-header">Rubric</div>
+          <form method="post">
+            {{ csrf() }}
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead><tr><th>Criterion</th><th class="text-end">Weightage</th><th style="width: 11rem;">Marks awarded</th></tr></thead>
+                <tbody>
+                  {% for rubric in exam.rubrics %}
+                  {% set field_name = 'marks_' ~ rubric.id %}
+                  {% set saved = evaluation.score_for(rubric.id) if evaluation else none %}
+                  <tr>
+                    <td>
+                      <label for="{{ field_name }}" class="fw-semibold mb-0">{{ rubric.criterion_name }}</label>
+                      {% if rubric.description %}<div class="small text-secondary">{{ rubric.description }}</div>{% endif %}
+                    </td>
+                    <td class="text-end">{{ rubric.weightage|fmt_num }}%</td>
+                    <td>
+                      <div class="input-group">
+                        <input type="number" class="form-control" id="{{ field_name }}" name="{{ field_name }}"
+                               min="0" max="{{ rubric.max_marks|fmt_num }}" step="0.25"
+                               value="{{ values.get(field_name, saved|fmt_num if saved is not none else '') }}">
+                        <span class="input-group-text">/ {{ rubric.max_marks|fmt_num }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div class="card-body border-top">
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="is_absent" name="is_absent"
+                       {{ 'checked' if (values.get('is_absent') == 'on') or (not values and evaluation and evaluation.is_absent) }}>
+                <label class="form-check-label" for="is_absent">Student was absent (all marks are recorded as 0)</label>
+              </div>
+              <label for="remarks" class="form-label">Remarks / feedback for the student<span class="text-danger"> *</span></label>
+              <textarea class="form-control" id="remarks" name="remarks" rows="4" required minlength="3" maxlength="2000">{{ values.get('remarks', evaluation.remarks if evaluation else '') }}</textarea>
+              <div class="form-text">
+                Final marks are calculated from the weightages. The student sees the marks and remarks
+                after the administrator publishes the results.
+              </div>
+              <div class="mt-3">
+                <button type="submit" class="btn btn-primary">{{ 'Update evaluation' if evaluation else 'Submit evaluation' }}</button>
+                <a class="btn btn-link" href="{{ url_for('examiner.slot_detail', slot_id=slot.id) }}">Cancel</a>
+              </div>
+            </div>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

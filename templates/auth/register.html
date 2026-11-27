@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field %}
+{% block title %}Register as {{ role }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-md-10 col-lg-7 col-xl-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <ul class="nav nav-pills mb-3">
+          <li class="nav-item"><a class="nav-link{{ ' active' if role == 'student' }}" href="{{ url_for('auth.register', role='student') }}">Student</a></li>
+          <li class="nav-item"><a class="nav-link{{ ' active' if role == 'examiner' }}" href="{{ url_for('auth.register', role='examiner') }}">Examiner</a></li>
+        </ul>
+        <h1 class="h4 mb-1">Register as {{ 'a student' if role == 'student' else 'an examiner' }}</h1>
+        {% if role == 'examiner' %}
+        <p class="text-secondary small">Examiner accounts need the administrator's approval before the dashboard opens.</p>
+        {% else %}
+        <p class="text-secondary small">Create your account to book examination slots.</p>
+        {% endif %}
+
+        {# HTML5 attributes give instant feedback; the server validates again. #}
+        <form method="post" action="{{ url_for('auth.register', role=role) }}">
+          {{ csrf() }}
+          <div class="row g-3">
+            <div class="col-md-6">{{ field('full_name', 'Full name', values.get('full_name', ''), required=true, attrs='minlength="2" maxlength="100" autocomplete="name"') }}</div>
+            <div class="col-md-6">{{ field('username', 'Username', values.get('username', ''), required=true, help='3-30 letters, digits, dot or underscore.', attrs='pattern="[A-Za-z0-9_.]{3,30}" autocomplete="username"') }}</div>
+            <div class="col-md-6">{{ field('email', 'Email', values.get('email', ''), type='email', required=true, attrs='maxlength="120" autocomplete="email"') }}</div>
+            <div class="col-md-6">{{ field('phone', 'Phone', values.get('phone', ''), type='tel', attrs='pattern="[0-9+\\- ]{7,15}"', help='Optional.') }}</div>
+            {% if role == 'student' %}
+            <div class="col-md-6">{{ field('roll_number', 'Roll number', values.get('roll_number', ''), required=true, attrs='pattern="[A-Za-z0-9\\-\\/]{3,30}"') }}</div>
+            <div class="col-md-6">{{ field('department', 'Department / programme', values.get('department', ''), required=true, attrs='minlength="2" maxlength="100"') }}</div>
+            {% else %}
+            <div class="col-md-6">{{ field('department', 'Department', values.get('department', ''), required=true, attrs='minlength="2" maxlength="100"') }}</div>
+            <div class="col-md-6">{{ field('designation', 'Designation', values.get('designation', ''), attrs='maxlength="100"', placeholder='e.g. Assistant Professor') }}</div>
+            {% endif %}
+            <div class="col-md-6">{{ field('password', 'Password', type='password', required=true, help='At least 6 characters.', attrs='minlength="6" autocomplete="new-password"') }}</div>
+            <div class="col-md-6">{{ field('confirm_password', 'Confirm password', type='password', required=true, attrs='minlength="6" autocomplete="new-password"') }}</div>
+          </div>
+          <button type="submit" class="btn btn-primary mt-4">Create account</button>
+          <a class="btn btn-link mt-4" href="{{ url_for('auth.login') }}">I already have an account</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

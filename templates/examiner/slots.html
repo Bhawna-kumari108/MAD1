@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, post_button, header, slot_when %}
+{% block title %}My slots{% endblock %}
+{% block content %}
+{{ header('My slots', 'Slots you created across all examinations. New slots are created from an examination page.') }}
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>ID</th><th>Examination</th><th>When</th><th>Venue</th><th class="text-end">Booked</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for slot in slots %}
+        <tr>
+          <td>#{{ slot.id }}</td>
+          <td>
+            <a href="{{ url_for('examiner.exam_detail', exam_id=slot.exam_id) }}">{{ slot.exam.name }}</a>
+            <div class="small text-secondary">{{ slot.exam.course.code }} &middot; {{ badge(slot.exam.status) }}</div>
+          </td>
+          <td class="text-nowrap">{{ slot_when(slot) }}</td>
+          <td>{{ slot.venue }}</td>
+          <td class="text-end">{{ slot.booked_count }} / {{ slot.capacity }}</td>
+          <td>{{ badge(slot.status) }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('examiner.slot_detail', slot_id=slot.id) }}">Students</a>
+            {% if slot.is_editable %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('examiner.slot_edit', slot_id=slot.id) }}">Edit</a>
+            {{ post_button(url_for('examiner.slot_delete', slot_id=slot.id), 'Remove', 'btn-sm btn-outline-danger', confirm='Remove this slot?') }}
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        {{ empty(7, 'You have not created any slots yet. Open an examination during its slot creation period to add one.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

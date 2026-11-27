@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, post_button, header, slot_when, booking_history %}
+{% block title %}Booking #{{ booking.id }}{% endblock %}
+{% block content %}
+{% set slot = booking.slot %}
+{% set exam = slot.exam %}
+{% call header('Booking #' ~ booking.id, exam.name, back_url=url_for('student.bookings'), back_label='My bookings') %}
+  {% if booking.status == 'Booked' and exam.booking_open %}
+    {{ post_button(url_for('student.booking_cancel', booking_id=booking.id), 'Cancel booking', 'btn-outline-danger', confirm='Cancel this booking? The seat will be released for other students.') }}
+  {% endif %}
+  {% if booking.result_visible %}
+    <a class="btn btn-success" href="{{ url_for('student.result_detail', booking_id=booking.id) }}">View result</a>
+  {% endif %}
+{% endcall %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Booking status</span>{{ badge(booking.status) }}</div>
+      <div class="card-body">
+        <dl class="row emp-facts mb-0">
+          <div class="col-sm-6"><dt>Examination</dt><dd><a href="{{ url_for('student.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a></dd></div>
+          <div class="col-sm-6"><dt>Course</dt><dd>{{ exam.course.code }} &middot; {{ exam.course.name }}</dd></div>
+          <div class="col-sm-6"><dt>Date and time</dt><dd>{{ slot_when(slot) }}</dd></div>
+          <div class="col-sm-6"><dt>Venue</dt><dd>{{ slot.venue }}</dd></div>
+          <div class="col-sm-6"><dt>Examiner</dt><dd>{{ slot.examiner.name }}</dd></div>
+          <div class="col-sm-6"><dt>Duration</dt><dd>{{ exam.duration_minutes }} minutes</dd></div>
+          <div class="col-sm-6"><dt>Booked on</dt><dd>{{ booking.booking_date|fmt_datetime }}</dd></div>
+          {% if booking.cancelled_at %}<div class="col-sm-6"><dt>Cancelled on</dt><dd>{{ booking.cancelled_at|fmt_datetime }}</dd></div>{% endif %}
+        </dl>
+        <p class="small text-secondary mb-0">
+          {% if booking.status == 'Booked' and exam.booking_open %}You can cancel this booking until {{ exam.booking_end|fmt_date }} (the booking deadline).
+          {% elif booking.status == 'Booked' %}The booking deadline has passed, so this booking can no longer be cancelled. Contact the administrator if you need a change.
+          {% elif booking.status == 'Completed' and not booking.result_visible %}You have been evaluated. The result will appear here once it is published.
+          {% elif booking.status == 'Cancelled' %}This booking was cancelled.{% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">History</div>
+      <div class="card-body">{{ booking_history(booking) }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

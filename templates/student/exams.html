@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, header, window_note %}
+{% block title %}Examinations{% endblock %}
+{% block content %}
+{{ header('Examinations', 'Search and filter examinations, then open one to see its slots.') }}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4 col-xl-3">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Search by examination or course" aria-label="Search examinations">
+  </div>
+  <div class="col-sm-4 col-md-3 col-xl-2">
+    <select class="form-select" name="course_id" aria-label="Course">
+      <option value="">Any course</option>
+      {% for course in courses %}<option value="{{ course.id }}"{{ ' selected' if course_id == course.id }}>{{ course.code }} &middot; {{ course.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <select class="form-select" name="type" aria-label="Type">
+      <option value="">Any type</option>
+      {% for option in EXAM_TYPES %}<option value="{{ option }}"{{ ' selected' if exam_type == option }}>{{ option }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <select class="form-select" name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for option in statuses %}<option value="{{ option }}"{{ ' selected' if status == option }}>{{ option }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    <a class="btn btn-link" href="{{ url_for('student.exams') }}">Clear</a>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for exam in exams %}
+  {% set mine = live.get(exam.id) %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <span class="emp-label">{{ exam.course.code }} &middot; {{ exam.exam_type }}</span>
+          {{ badge(exam.status) }}
+        </div>
+        <h2 class="h5 mb-1"><a class="text-decoration-none" href="{{ url_for('student.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a></h2>
+        <p class="small text-secondary mb-3">{{ exam.course.name }} &middot; {{ exam.duration_minutes }} min &middot; {{ exam.max_marks|fmt_num }} marks</p>
+        <div class="small mb-3">
+          Booking: {{ exam.booking_start|fmt_date }} &ndash; {{ exam.booking_end|fmt_date }}
+          <div>
+            {% if exam.booking_open %}<span class="text-success fw-semibold">&#9679; Open now</span> &middot; {{ exam.seats_left }} seat(s) left
+            {% elif exam.status == 'Slot Creation' %}<span class="text-secondary">Booking has not opened yet</span>
+            {% elif exam.status == 'Booking Open' %}{{ window_note(exam.booking_state(), exam.booking_start, exam.booking_end) }}
+            {% elif exam.status == 'Closed' %}<span class="text-secondary">Booking is closed</span>
+            {% else %}<span class="text-secondary">Completed</span>{% endif %}
+          </div>
+        </div>
+        <div class="mt-auto d-flex justify-content-between align-items-center">
+          {% if mine %}
+          <a class="small" href="{{ url_for('student.booking_detail', booking_id=mine.id) }}">My booking: {{ mine.slot.date|fmt_date }}</a>
+          {% else %}<span></span>{% endif %}
+          <a class="btn btn-sm {{ 'btn-primary' if exam.booking_open and not mine else 'btn-outline-primary' }}" href="{{ url_for('student.exam_detail', exam_id=exam.id) }}">
+            {{ 'View slots' if exam.booking_open and not mine else 'Details' }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="card"><div class="card-body text-center text-secondary py-5">No examinations match your search.</div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

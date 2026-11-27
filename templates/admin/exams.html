@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, header %}
+{% block title %}Examinations{% endblock %}
+{% block content %}
+{% call header('Examinations', 'Create examinations, configure their timeline and control each stage.') %}
+  <a class="btn btn-primary" href="{{ url_for('admin.exam_new') }}">New examination</a>
+{% endcall %}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4 col-xl-3">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Search by name, course or ID" aria-label="Search examinations">
+  </div>
+  <div class="col-sm-4 col-md-3 col-xl-2">
+    <select class="form-select" name="course_id" aria-label="Course">
+      <option value="">Any course</option>
+      {% for course in courses %}<option value="{{ course.id }}"{{ ' selected' if course_id == course.id }}>{{ course.code }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <select class="form-select" name="type" aria-label="Type">
+      <option value="">Any type</option>
+      {% for option in EXAM_TYPES %}<option value="{{ option }}"{{ ' selected' if exam_type == option }}>{{ option }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <select class="form-select" name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for option in EXAM_STATUSES %}<option value="{{ option }}"{{ ' selected' if status == option }}>{{ option }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    <a class="btn btn-link" href="{{ url_for('admin.exams') }}">Clear</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>ID</th><th>Examination</th><th>Type</th><th>Slot creation</th><th>Booking</th><th class="text-end">Slots</th><th class="text-end">Booked</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for exam in exams %}
+        <tr>
+          <td>{{ exam.id }}</td>
+          <td>
+            <a class="fw-semibold" href="{{ url_for('admin.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a>
+            <div class="small text-secondary">{{ exam.course.code }} &middot; {{ exam.course.name }}</div>
+          </td>
+          <td>{{ exam.exam_type }}<div class="small text-secondary">{{ exam.duration_minutes }} min &middot; {{ exam.max_marks|fmt_num }} marks</div></td>
+          <td class="small text-nowrap">{{ exam.slot_creation_start|fmt_date }}<br>to {{ exam.slot_creation_end|fmt_date }}</td>
+          <td class="small text-nowrap">{{ exam.booking_start|fmt_date }}<br>to {{ exam.booking_end|fmt_date }}</td>
+          <td class="text-end">{{ exam.slots|length }}</td>
+          <td class="text-end">{{ exam.active_booking_count }} / {{ exam.total_capacity }}</td>
+          <td>{{ badge(exam.status) }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.exam_detail', exam_id=exam.id) }}">Manage</a></td>
+        </tr>
+        {% else %}
+        {{ empty(9, 'No examinations found.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

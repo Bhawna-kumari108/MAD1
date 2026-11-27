@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, header %}
+{% block title %}{{ 'Edit examination' if exam else 'New examination' }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-8">
+    {% if exam %}
+      {{ header('Edit examination', exam.name, back_url=url_for('admin.exam_detail', exam_id=exam.id), back_label='Examination') }}
+    {% else %}
+      {{ header('New examination', 'It starts as a draft. You open slot creation and booking from its page.', back_url=url_for('admin.exams'), back_label='Examinations') }}
+    {% endif %}
+    <div class="card">
+      <div class="card-body p-4">
+        {% if not courses %}
+        <div class="alert alert-warning mb-0">Create an active course first. <a href="{{ url_for('admin.course_new') }}">New course</a></div>
+        {% else %}
+        <form method="post">
+          {{ csrf() }}
+          <h2 class="h6 text-secondary">Details</h2>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label for="course_id" class="form-label">Course<span class="text-danger"> *</span></label>
+              <select class="form-select" id="course_id" name="course_id" required>
+                <option value="">Choose a course</option>
+                {% for course in courses %}
+                <option value="{{ course.id }}"{{ ' selected' if values.get('course_id', '')|string == course.id|string }}>{{ course.code }} &middot; {{ course.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">{{ field('name', 'Examination name', values.get('name', ''), required=true, attrs='minlength="2" maxlength="120"', placeholder='e.g. End-term Project Viva') }}</div>
+            <div class="col-md-4">
+              <label for="exam_type" class="form-label">Examination type<span class="text-danger"> *</span></label>
+              <select class="form-select" id="exam_type" name="exam_type" required>
+                {% for option in EXAM_TYPES %}
+                <option value="{{ option }}"{{ ' selected' if values.get('exam_type', '') == option }}>{{ option }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">{{ field('duration_minutes', 'Duration (minutes)', values.get('duration_minutes', ''), type='number', required=true, attrs='min="5" max="600" step="1"') }}</div>
+            <div class="col-md-4">{{ field('max_marks', 'Maximum marks', values.get('max_marks', ''), type='number', required=true, attrs='min="1" max="1000" step="0.5"') }}</div>
+          </div>
+
+          <h2 class="h6 text-secondary">Timeline</h2>
+          <p class="small text-secondary">Examiners create slots in the first period; students book in the second. Booking cannot start before slot creation ends.</p>
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-md-3">{{ field('slot_creation_start', 'Slot creation starts', values.get('slot_creation_start', ''), type='date', required=true) }}</div>
+            <div class="col-sm-6 col-md-3">{{ field('slot_creation_end', 'Slot creation ends', values.get('slot_creation_end', ''), type='date', required=true) }}</div>
+            <div class="col-sm-6 col-md-3">{{ field('booking_start', 'Booking starts', values.get('booking_start', ''), type='date', required=true) }}</div>
+            <div class="col-sm-6 col-md-3">{{ field('booking_end', 'Booking ends', values.get('booking_end', ''), type='date', required=true) }}</div>
+          </div>
+
+          <div class="mb-4">
+            <label for="instructions" class="form-label">Instructions for students</label>
+            <textarea class="form-control" id="instructions" name="instructions" rows="3" maxlength="2000">{{ values.get('instructions', '') }}</textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary">{{ 'Save changes' if exam else 'Create examination' }}</button>
+          <a class="btn btn-link" href="{{ url_for('admin.exam_detail', exam_id=exam.id) if exam else url_for('admin.exams') }}">Cancel</a>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

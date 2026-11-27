@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-6">
+      <p class="emp-label mb-2">Examination Management Portal</p>
+      <h1 class="display-5 fw-semibold mb-3">Vivas, practicals and demos, booked without the spreadsheets.</h1>
+      <p class="lead text-secondary">
+        Admins set the timeline, examiners publish their slots, students book a seat,
+        and marks come back against a clear rubric.
+      </p>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">Log in</a>
+        <a class="btn btn-outline-primary btn-lg" href="{{ url_for('auth.register', role='student') }}">Register as student</a>
+        <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('auth.register', role='examiner') }}">Register as examiner</a>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="row g-3">
+        <div class="col-12">
+          <div class="card h-100"><div class="card-body">
+            <h2 class="h6 mb-1">Admin</h2>
+            <p class="mb-0 text-secondary small">Manages courses, examinations and rubrics, approves examiners, opens and closes slot creation and booking, reschedules bookings and reassigns examiners.</p>
+          </div></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="card h-100"><div class="card-body">
+            <h2 class="h6 mb-1">Examiner</h2>
+            <p class="mb-0 text-secondary small">Creates slots during the slot creation period, sees who booked, and evaluates students criterion by criterion.</p>
+          </div></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="card h-100"><div class="card-body">
+            <h2 class="h6 mb-1">Student</h2>
+            <p class="mb-0 text-secondary small">Finds examinations, books one slot per examination, cancels before the deadline, and views results and feedback.</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

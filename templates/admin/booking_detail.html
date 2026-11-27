@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, csrf, post_button, header, slot_when, score_table, booking_history %}
+{% block title %}Booking #{{ booking.id }}{% endblock %}
+{% block content %}
+{% set slot = booking.slot %}
+{% set exam = slot.exam %}
+{% call header('Booking #' ~ booking.id, booking.student.name ~ ' · ' ~ exam.name, back_url=url_for('admin.bookings'), back_label='Bookings') %}
+  {% if booking.status == 'Booked' %}
+    {{ post_button(url_for('admin.booking_cancel', booking_id=booking.id), 'Cancel booking', 'btn-outline-danger', confirm='Cancel this booking on behalf of the student?') }}
+  {% endif %}
+{% endcall %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Booking</span>{{ badge(booking.status) }}</div>
+      <div class="card-body">
+        <dl class="row emp-facts mb-0">
+          <div class="col-sm-6"><dt>Student</dt><dd><a href="{{ url_for('admin.student_detail', student_id=booking.student_id) }}">{{ booking.student.name }}</a> &middot; {{ booking.student.roll_number }}</dd></div>
+          <div class="col-sm-6"><dt>Examination</dt><dd><a href="{{ url_for('admin.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a> {{ badge(exam.status) }}</dd></div>
+          <div class="col-sm-6"><dt>Slot</dt><dd><a href="{{ url_for('admin.slot_detail', slot_id=slot.id) }}">#{{ slot.id }}</a> &middot; {{ slot_when(slot) }}</dd></div>
+          <div class="col-sm-6"><dt>Examiner</dt><dd>{{ slot.examiner.name }}</dd></div>
+          <div class="col-sm-6"><dt>Venue</dt><dd>{{ slot.venue or '—' }}</dd></div>
+          <div class="col-sm-6"><dt>Booked on</dt><dd>{{ booking.booking_date|fmt_datetime }}</dd></div>
+          {% if booking.cancelled_at %}<div class="col-sm-6"><dt>Cancelled on</dt><dd>{{ booking.cancelled_at|fmt_datetime }}</dd></div>{% endif %}
+        </dl>
+      </div>
+    </div>
+
+    {# ---------- reschedule ---------- #}
+    <div class="card mb-4">
+      <div class="card-header">Reschedule to another slot</div>
+      <div class="card-body">
+        {% if booking.status != 'Booked' %}
+        <p class="text-secondary small mb-0">Only a booked (not cancelled or evaluated) booking can be rescheduled.</p>
+        {% elif not target_slots %}
+        <p class="text-secondary small mb-0">This examination has no other slot with free seats.</p>
+        {% else %}
+        <form method="post" action="{{ url_for('admin.booking_reschedule', booking_id=booking.id) }}" class="row g-2 align-items-end">
+          {{ csrf() }}
+          <div class="col-md-9">
+            <label for="slot_id" class="form-label">New slot (same examination)</label>
+            <select class="form-select" id="slot_id" name="slot_id" required>
+              <option value="">Choose a slot</option>
+              {% for target in target_slots %}
+              <option value="{{ target.id }}">#{{ target.id }} &middot; {{ target.date|fmt_date }}, {{ target.start_time|fmt_time }}&ndash;{{ target.end_time|fmt_time }} &middot; {{ target.examiner.name }} &middot; {{ target.available_seats }} seat(s) left</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3"><button type="submit" class="btn btn-primary w-100">Reschedule</button></div>
+        </form>
+        <p class="small text-secondary mt-2 mb-0">The seat in the current slot is released and the move is recorded in the history. This works even after the booking deadline.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if booking.evaluation %}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Evaluation</span>
+        {% if exam.results_published %}<span class="badge text-bg-primary">Published</span>{% else %}<span class="badge text-bg-secondary">Not published yet</span>{% endif %}
+      </div>
+      {% if booking.evaluation.is_absent %}<div class="card-body pb-0"><span class="badge text-bg-danger">Marked absent</span></div>{% endif %}
+      {{ score_table(booking.evaluation, exam) }}
+      <div class="card-body border-top">
+        <div class="emp-label">Remarks by {{ booking.evaluation.examiner.name }}</div>
+        <p class="emp-prewrap mb-0">{{ booking.evaluation.remarks }}</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">History</div>
+      <div class="card-body">{{ booking_history(booking) }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

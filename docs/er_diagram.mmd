@@ -1,0 +1,128 @@
+erDiagram
+    USERS ||--o| EXAMINER_PROFILES : "is an"
+    USERS ||--o| STUDENT_PROFILES : "is a"
+    COURSES ||--o{ EXAMINATIONS : "conducts"
+    EXAMINATIONS ||--o{ RUBRICS : "evaluated by"
+    EXAMINATIONS ||--o{ EXAM_EXAMINERS : "assigns"
+    EXAMINER_PROFILES ||--o{ EXAM_EXAMINERS : "assigned to"
+    EXAMINATIONS ||--o{ SLOTS : "has"
+    EXAMINER_PROFILES ||--o{ SLOTS : "creates"
+    SLOTS ||--o{ BOOKINGS : "holds"
+    STUDENT_PROFILES ||--o{ BOOKINGS : "makes"
+    BOOKINGS ||--o| EVALUATIONS : "receives"
+    EXAMINER_PROFILES ||--o{ EVALUATIONS : "submits"
+    EVALUATIONS ||--o{ EVALUATION_SCORES : "contains"
+    RUBRICS ||--o{ EVALUATION_SCORES : "scored in"
+    BOOKINGS ||--o{ BOOKING_LOGS : "history"
+    USERS ||--o{ BOOKING_LOGS : "performed by"
+
+    USERS {
+        int id PK
+        string username UK
+        string email UK
+        string password_hash
+        string full_name
+        string role "admin / examiner / student"
+        boolean active
+        datetime created_at
+    }
+    EXAMINER_PROFILES {
+        int id PK "Examiner ID"
+        int user_id FK
+        string department
+        string designation
+        string phone
+        string status "Pending / Approved / Deactivated"
+        datetime created_at
+        datetime approved_at
+    }
+    STUDENT_PROFILES {
+        int id PK "Student ID"
+        int user_id FK
+        string roll_number UK
+        string department
+        string phone
+        datetime created_at
+    }
+    COURSES {
+        int id PK
+        string code UK
+        string name
+        text description
+        int credits
+        string status "Active / Inactive"
+        datetime created_at
+    }
+    EXAMINATIONS {
+        int id PK
+        int course_id FK
+        string name
+        string exam_type "Viva / Practical / Project Demo / Assessment"
+        int duration_minutes
+        float max_marks
+        date slot_creation_start
+        date slot_creation_end
+        date booking_start
+        date booking_end
+        string status "Draft / Slot Creation / Booking Open / Closed / Completed"
+        text instructions
+        datetime created_at
+    }
+    EXAM_EXAMINERS {
+        int exam_id PK, FK
+        int examiner_id PK, FK
+        datetime assigned_at
+    }
+    RUBRICS {
+        int id PK
+        int exam_id FK
+        string criterion_name
+        float max_marks
+        float weightage "percent"
+        text description
+    }
+    SLOTS {
+        int id PK
+        int exam_id FK
+        int examiner_id FK
+        date date
+        time start_time
+        time end_time
+        int capacity
+        int available_seats
+        string venue
+        string status "Available / Full / Cancelled / Completed"
+        datetime created_at
+    }
+    BOOKINGS {
+        int id PK
+        int student_id FK
+        int slot_id FK
+        datetime booking_date
+        string status "Booked / Cancelled / Completed"
+        datetime cancelled_at
+    }
+    EVALUATIONS {
+        int id PK
+        int booking_id FK, UK
+        int examiner_id FK
+        boolean is_absent
+        float total_marks
+        text remarks
+        datetime evaluated_at
+        datetime updated_at
+    }
+    EVALUATION_SCORES {
+        int id PK
+        int evaluation_id FK
+        int rubric_id FK
+        float marks
+    }
+    BOOKING_LOGS {
+        int id PK
+        int booking_id FK
+        string action
+        text details
+        int actor_id FK
+        datetime created_at
+    }

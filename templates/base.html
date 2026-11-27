@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} &middot; Examination Management Portal</title>
+  {# Bootstrap is served from /static so the app works without internet. #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+{# Navigation link that highlights itself on its own section. #}
+{% macro nav(endpoint, label) -%}
+{%- set url = url_for(endpoint) -%}
+<li class="nav-item"><a class="nav-link{{ ' active' if request.path.startswith(url) }}" href="{{ url }}">{{ label }}</a></li>
+{%- endmacro %}
+
+<nav class="navbar navbar-expand-xl navbar-dark emp-navbar sticky-top">
+  <div class="container-fluid px-lg-4">
+    <a class="navbar-brand fw-semibold" href="{{ url_for('auth.index') }}">
+      <span class="emp-logo">EMP</span><span class="d-none d-sm-inline d-xl-none d-xxl-inline ms-2 fw-normal">Examination Portal</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+            aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav me-auto">
+        {% if current_user.is_authenticated %}
+          {% if current_user.role == 'admin' %}
+            {{ nav('admin.dashboard', 'Dashboard') }}
+            {{ nav('admin.courses', 'Courses') }}
+            {{ nav('admin.exams', 'Examinations') }}
+            {{ nav('admin.examiners', 'Examiners') }}
+            {{ nav('admin.students', 'Students') }}
+            {{ nav('admin.slots', 'Slots') }}
+            {{ nav('admin.bookings', 'Bookings') }}
+            {{ nav('admin.stats', 'Statistics') }}
+          {% elif current_user.role == 'examiner' %}
+            {% if current_user.examiner_profile.status == 'Approved' %}
+            {{ nav('examiner.dashboard', 'Dashboard') }}
+            {{ nav('examiner.exams', 'My examinations') }}
+            {{ nav('examiner.slots', 'My slots') }}
+            {{ nav('examiner.evaluations', 'Evaluations') }}
+            {{ nav('examiner.profile', 'Profile') }}
+            {% endif %}
+          {% else %}
+            {{ nav('student.dashboard', 'Dashboard') }}
+            {{ nav('student.exams', 'Examinations') }}
+            {{ nav('student.bookings', 'My bookings') }}
+            {{ nav('student.schedule', 'Schedule') }}
+            {{ nav('student.results', 'Results') }}
+            {{ nav('student.profile', 'Profile') }}
+          {% endif %}
+        {% endif %}
+      </ul>
+
+      {% if current_user.is_authenticated %}
+        {% if current_user.role == 'admin' %}
+        <form class="d-flex me-xl-3 my-2 my-xl-0" role="search" method="get" action="{{ url_for('admin.search') }}">
+          <input class="form-control form-control-sm emp-search" type="search" name="q" placeholder="Search name or ID"
+                 aria-label="Search students, examiners, examinations and bookings" value="{{ request.args.get('q', '') if request.endpoint == 'admin.search' else '' }}">
+        </form>
+        {% endif %}
+        <div class="d-flex align-items-center gap-2">
+          <span class="navbar-text emp-user text-nowrap py-0">
+            <span class="d-block text-white">{{ current_user.full_name }}</span>
+            <span class="d-block emp-role">{{ current_user.role }}</span>
+          </span>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-light text-nowrap" type="submit">Log out</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="d-flex gap-2">
+          <a class="btn btn-sm btn-outline-light" href="{{ url_for('auth.login') }}">Log in</a>
+          <a class="btn btn-sm btn-light" href="{{ url_for('auth.register', role='student') }}">Register</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<main class="container-fluid px-3 px-lg-4 py-4 flex-grow-1">
+  {# Flash messages: success / danger / warning / info #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'info' }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="border-top py-3 text-center small text-secondary bg-white">
+  Examination Management Portal &middot; Flask, Jinja2, Bootstrap and SQLite
+</footer>
+
+{# Bootstrap's own script: only for the mobile menu toggle and closing alerts.
+   No application logic runs in JavaScript. #}
+<script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

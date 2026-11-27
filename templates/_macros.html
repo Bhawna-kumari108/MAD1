@@ -1,0 +1,165 @@
+{# Reusable template pieces shared by all pages. #}
+
+{# Hidden CSRF field: must be inside every <form method="post">. #}
+{% macro csrf() -%}
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{# Coloured pill for any status value used in the portal. #}
+{% macro badge(status) -%}
+{%- set colors = {
+  'Active': 'success', 'Inactive': 'secondary',
+  'Draft': 'secondary', 'Slot Creation': 'info', 'Booking Open': 'success', 'Closed': 'warning', 'Completed': 'primary',
+  'Available': 'success', 'Full': 'warning', 'Cancelled': 'danger',
+  'Booked': 'info',
+  'Pending': 'warning', 'Approved': 'success', 'Deactivated': 'danger'
+} -%}
+<span class="badge rounded-pill text-bg-{{ colors.get(status, 'secondary') }}">{{ status }}</span>
+{%- endmacro %}
+
+{# A button that submits a POST request (used for every state-changing action). #}
+{% macro post_button(url, label, cls='btn-sm btn-outline-secondary', confirm='', fields={}) -%}
+<form method="post" action="{{ url }}" class="d-inline"{% if confirm %} onsubmit='return confirm({{ confirm|tojson }});'{% endif %}>
+  {{ csrf() }}
+  {%- for name, value in fields.items() %}
+  <input type="hidden" name="{{ name }}" value="{{ value }}">
+  {%- endfor %}
+  <button type="submit" class="btn text-nowrap {{ cls }}">{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{# Label + input. The caller wraps it in a grid column. #}
+{% macro field(name, label, value='', type='text', required=false, help='', attrs='', placeholder='') -%}
+<label for="{{ name }}" class="form-label">{{ label }}{% if required %}<span class="text-danger"> *</span>{% endif %}</label>
+<input type="{{ type }}" class="form-control" id="{{ name }}" name="{{ name }}" value="{{ value }}"
+       {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %} {{ attrs|safe }}>
+{% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+{%- endmacro %}
+
+{# Page title row. Use with {% call header(...) %}buttons{% endcall %} to add actions. #}
+{% macro header(title, subtitle='', back_url='', back_label='Back') -%}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+  <div>
+    {% if back_url %}<a href="{{ back_url }}" class="small text-decoration-none">&larr; {{ back_label }}</a>{% endif %}
+    <h1 class="h3 mb-1">{{ title }}</h1>
+    {% if subtitle %}<p class="text-secondary mb-0">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller %}<div class="d-flex flex-wrap gap-2">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{# Dashboard number tile. #}
+{% macro stat(label, value, url='', hint='') -%}
+<div class="card emp-stat h-100">
+  <div class="card-body">
+    <div class="emp-label">{{ label }}</div>
+    <div class="emp-stat-value">{{ value }}</div>
+    {% if hint %}<div class="small text-secondary">{{ hint }}</div>{% endif %}
+    {% if url %}<a href="{{ url }}" class="stretched-link" aria-label="Open {{ label|lower }}"></a>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{# Row shown when a table has nothing to list. #}
+{% macro empty(colspan, text) -%}
+<tr><td colspan="{{ colspan }}" class="text-start text-md-center text-secondary py-4">{{ text }}</td></tr>
+{%- endmacro %}
+
+{% macro slot_when(slot) -%}
+{{ slot.date|fmt_date }} &middot; {{ slot.start_time|fmt_time }} &ndash; {{ slot.end_time|fmt_time }}
+{%- endmacro %}
+
+{# One line explaining whether a date window is usable right now. #}
+{% macro window_note(state, start, end) -%}
+{%- if state == 'open' -%}
+<span class="text-success fw-semibold">&#9679; Open now</span>
+{%- elif state == 'upcoming' -%}
+<span class="text-secondary">Switched on &middot; starts {{ start|fmt_date }}</span>
+{%- elif state == 'ended' -%}
+<span class="text-danger">Switched on, but the dates have passed</span>
+{%- else -%}
+<span class="text-secondary">Not open</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# The two date windows of an examination, side by side. #}
+{% macro timeline(exam) -%}
+<div class="row g-3">
+  <div class="col-sm-6">
+    <div class="emp-window{{ ' is-open' if exam.slot_creation_open }}">
+      <div class="emp-label">Slot creation period &middot; examiners</div>
+      <div class="fw-semibold">{{ exam.slot_creation_start|fmt_date }} &ndash; {{ exam.slot_creation_end|fmt_date }}</div>
+      <div class="small">{{ window_note(exam.slot_creation_state(), exam.slot_creation_start, exam.slot_creation_end) }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6">
+    <div class="emp-window{{ ' is-open' if exam.booking_open }}">
+      <div class="emp-label">Slot booking period &middot; students</div>
+      <div class="fw-semibold">{{ exam.booking_start|fmt_date }} &ndash; {{ exam.booking_end|fmt_date }}</div>
+      <div class="small">{{ window_note(exam.booking_state(), exam.booking_start, exam.booking_end) }}</div>
+    </div>
+  </div>
+</div>
+{%- endmacro %}
+
+{# Read-only rubric table (used by all three roles). #}
+{% macro rubric_table(exam) -%}
+<div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Criterion</th><th class="text-end">Scored out of</th><th class="text-end">Weightage</th></tr></thead>
+    <tbody>
+      {% for rubric in exam.rubrics %}
+      <tr>
+        <td>{{ rubric.criterion_name }}{% if rubric.description %}<div class="small text-secondary">{{ rubric.description }}</div>{% endif %}</td>
+        <td class="text-end">{{ rubric.max_marks|fmt_num }}</td>
+        <td class="text-end">{{ rubric.weightage|fmt_num }}%</td>
+      </tr>
+      {% else %}
+      {{ empty(3, 'No evaluation criteria have been defined yet.') }}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
+
+{# Rubric-wise marks of an evaluation. #}
+{% macro score_table(evaluation, exam) -%}
+<div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Criterion</th><th class="text-end">Marks</th><th class="text-end">Out of</th><th class="text-end">Weightage</th></tr></thead>
+    <tbody>
+      {% for score in evaluation.scores %}
+      <tr>
+        <td>{{ score.rubric.criterion_name }}</td>
+        <td class="text-end">{{ score.marks|fmt_num }}</td>
+        <td class="text-end">{{ score.rubric.max_marks|fmt_num }}</td>
+        <td class="text-end">{{ score.rubric.weightage|fmt_num }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="fw-semibold">
+        <td>Final marks (weighted)</td>
+        <td class="text-end">{{ evaluation.total_marks|fmt_num }}</td>
+        <td class="text-end">{{ exam.max_marks|fmt_num }}</td>
+        <td class="text-end">{{ evaluation.percentage|fmt_num }}%</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{%- endmacro %}
+
+{# History of a booking (booked, rescheduled, cancelled, ...). #}
+{% macro booking_history(booking) -%}
+<ul class="list-unstyled emp-history mb-0">
+  {% for log in booking.logs %}
+  <li>
+    <div class="fw-semibold">{{ log.action }}</div>
+    <div class="small">{{ log.details }}</div>
+    <div class="small text-secondary">{{ log.created_at|fmt_datetime }}{% if log.actor %} &middot; {{ log.actor.full_name }}{% endif %}</div>
+  </li>
+  {% else %}
+  <li class="text-secondary">No history recorded.</li>
+  {% endfor %}
+</ul>
+{%- endmacro %}

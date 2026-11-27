@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, csrf, empty, post_button, header, slot_when, timeline, rubric_table %}
+{% block title %}{{ exam.name }}{% endblock %}
+{% block content %}
+{% set status_url = url_for('admin.exam_status', exam_id=exam.id) %}
+
+{% call header(exam.name, exam.course.code ~ ' · ' ~ exam.course.name, back_url=url_for('admin.exams'), back_label='Examinations') %}
+  <a class="btn btn-outline-primary" href="{{ url_for('admin.exam_edit', exam_id=exam.id) }}">Edit details &amp; timeline</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('admin.rubrics', exam_id=exam.id) }}">Manage rubric</a>
+  {{ post_button(url_for('admin.exam_delete', exam_id=exam.id), 'Remove', 'btn-outline-danger', confirm='Remove this examination together with its rubric and slots?') }}
+{% endcall %}
+
+<div class="row g-4">
+  <div class="col-xl-8">
+
+    {# ---------- stage control: open / close slot creation and booking ---------- #}
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Stage control</span>
+        {{ badge(exam.status) }}
+      </div>
+      <div class="card-body">
+        {{ timeline(exam) }}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          {% if exam.status in ('Draft', 'Closed') %}
+            {{ post_button(status_url, 'Open slot creation', 'btn-info', fields={'action': 'open_slot_creation'}) }}
+          {% endif %}
+          {% if exam.status == 'Slot Creation' %}
+            {{ post_button(status_url, 'Close slot creation', 'btn-outline-secondary', fields={'action': 'close_slot_creation'}) }}
+          {% endif %}
+          {% if exam.status in ('Slot Creation', 'Closed') %}
+            {{ post_button(status_url, 'Open student booking', 'btn-success', fields={'action': 'open_booking'}) }}
+          {% endif %}
+          {% if exam.status == 'Booking Open' %}
+            {{ post_button(status_url, 'Close student booking', 'btn-warning', fields={'action': 'close_booking'}) }}
+          {% endif %}
+          {% if exam.status == 'Closed' %}
+            {{ post_button(status_url, 'Complete & publish results', 'btn-primary', confirm='Mark this examination as completed and publish results to students?', fields={'action': 'complete'}) }}
+          {% endif %}
+          {% if exam.status == 'Completed' %}
+            {{ post_button(status_url, 'Reopen (hide results)', 'btn-outline-secondary', confirm='Reopen this examination? Students will no longer see their results.', fields={'action': 'reopen'}) }}
+          {% endif %}
+        </div>
+        <p class="small text-secondary mt-3 mb-0">
+          {% if exam.status == 'Draft' %}Draft: hidden from students. Add the rubric, assign examiners, then open slot creation.
+          {% elif exam.status == 'Slot Creation' %}Assigned examiners can create, update and remove their slots within the slot creation dates.
+          {% elif exam.status == 'Booking Open' %}Students can book and cancel within the booking dates. Slots can no longer be changed by examiners.
+          {% elif exam.status == 'Closed' %}Both windows are closed. Examiners can evaluate booked students; publish results when they are done.
+          {% else %}Completed: results and feedback are visible to students.{% endif %}
+        </p>
+      </div>
+    </div>
+
+    {# ---------- slots ---------- #}
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Examination slots</span>
+        <span class="small fw-normal text-secondary">{{ exam.active_booking_count }} booked of {{ exam.total_capacity }} seats</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>ID</th><th>When</th><th>Examiner</th><th>Venue</th><th class="text-end">Booked</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for slot in exam.slots %}
+            <tr>
+              <td>#{{ slot.id }}</td>
+              <td class="text-nowrap">{{ slot_when(slot) }}</td>
+              <td>{{ slot.examiner.name }}</td>
+              <td>{{ slot.venue or '—' }}</td>
+              <td class="text-end">{{ slot.booked_count }} / {{ slot.capacity }}</td>
+              <td>{{ badge(slot.status) }}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.slot_detail', slot_id=slot.id) }}">View</a></td>
+            </tr>
+            {% else %}
+            {{ empty(7, 'No slots yet. Examiners create them during the slot creation period.') }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {# ---------- rubric summary ---------- #}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Evaluation rubric</span>
+        {% if exam.rubric_ready %}
+          <span class="badge text-bg-success">Weightage 100%</span>
+        {% else %}
+          <span class="badge text-bg-warning">Weightage {{ exam.rubric_weight_total|fmt_num }}% of 100%</span>
+        {% endif %}
+      </div>
+      {{ rubric_table(exam) }}
+      {% if not exam.rubric_ready %}
+      <div class="card-body border-top small text-secondary">
+        Examiners can evaluate only when the weightages add up to exactly 100%.
+        <a href="{{ url_for('admin.rubrics', exam_id=exam.id) }}">Manage rubric</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-4">
+      <div class="card-header">Details</div>
+      <div class="card-body">
+        <dl class="emp-facts mb-0">
+          <dt>Examination ID</dt><dd>{{ exam.id }}</dd>
+          <dt>Type</dt><dd>{{ exam.exam_type }}</dd>
+          <dt>Duration</dt><dd>{{ exam.duration_minutes }} minutes</dd>
+          <dt>Maximum marks</dt><dd>{{ exam.max_marks|fmt_num }}</dd>
+          <dt>Bookings</dt>
+          <dd>
+            {{ exam.active_booking_count }} active &middot; {{ exam.evaluated_count }} evaluated
+            <div><a class="small" href="{{ url_for('admin.bookings', exam_id=exam.id) }}">View bookings of this examination</a></div>
+          </dd>
+          <dt>Instructions</dt><dd class="emp-prewrap mb-0">{{ exam.instructions or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    {# ---------- assigned examiners ---------- #}
+    <div class="card">
+      <div class="card-header">Assigned examiners</div>
+      <ul class="list-group list-group-flush">
+        {% for examiner in exam.examiners %}
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <a href="{{ url_for('admin.examiner_detail', examiner_id=examiner.id) }}">{{ examiner.name }}</a>
+            {% if examiner.status != 'Approved' %}{{ badge(examiner.status) }}{% endif %}
+            <div class="small text-secondary">{{ examiner.department }}</div>
+          </div>
+          {{ post_button(url_for('admin.exam_unassign_examiner', exam_id=exam.id, examiner_id=examiner.id), 'Remove', 'btn-sm btn-outline-danger') }}
+        </li>
+        {% else %}
+        <li class="list-group-item text-secondary">No examiner assigned yet.</li>
+        {% endfor %}
+      </ul>
+      <div class="card-body border-top">
+        {% if available_examiners %}
+        <form method="post" action="{{ url_for('admin.exam_assign_examiner', exam_id=exam.id) }}" class="d-flex gap-2">
+          {{ csrf() }}
+          <select class="form-select" name="examiner_id" required aria-label="Examiner to assign">
+            <option value="">Choose an examiner</option>
+            {% for examiner in available_examiners %}
+            <option value="{{ examiner.id }}">{{ examiner.name }} &middot; {{ examiner.department }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-primary text-nowrap" type="submit">Assign</button>
+        </form>
+        {% else %}
+        <p class="small text-secondary mb-0">Every approved examiner is already assigned.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

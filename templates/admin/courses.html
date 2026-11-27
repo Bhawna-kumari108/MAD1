@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, post_button, header %}
+{% block title %}Courses{% endblock %}
+{% block content %}
+{% call header('Courses', 'Courses under which examinations are conducted.') %}
+  <a class="btn btn-primary" href="{{ url_for('admin.course_new') }}">New course</a>
+{% endcall %}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-sm-6 col-lg-4">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Search by name, code or ID" aria-label="Search courses">
+  </div>
+  <div class="col-sm-3 col-lg-2">
+    <select class="form-select" name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for option in COURSE_STATUSES %}<option value="{{ option }}"{{ ' selected' if status == option }}>{{ option }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    <a class="btn btn-link" href="{{ url_for('admin.courses') }}">Clear</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>ID</th><th>Code</th><th>Course name</th><th class="text-end">Credits</th><th class="text-end">Examinations</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for course in courses %}
+        <tr>
+          <td>{{ course.id }}</td>
+          <td class="fw-semibold">{{ course.code }}</td>
+          <td>
+            {{ course.name }}
+            {% if course.description %}<div class="small text-secondary text-truncate" style="max-width: 32rem;">{{ course.description }}</div>{% endif %}
+          </td>
+          <td class="text-end">{{ course.credits if course.credits is not none else '—' }}</td>
+          <td class="text-end"><a href="{{ url_for('admin.exams', course_id=course.id) }}">{{ course.exams|length }}</a></td>
+          <td>{{ badge(course.status) }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.course_edit', course_id=course.id) }}">Edit</a>
+            {{ post_button(url_for('admin.course_delete', course_id=course.id), 'Remove', 'btn-sm btn-outline-danger', confirm='Remove course ' ~ course.code ~ '?') }}
+          </td>
+        </tr>
+        {% else %}
+        {{ empty(7, 'No courses found.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
